@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the Cloudflare Pages build: quoted a YAML flow item in `_data/providers.yml` that the Pages YAML parser rejected, and added `scripts/pages-build.sh` as the build command so Pages validates data and SEO before publishing.
+- Workflows: actions pinned to commit SHAs, timeouts, `persist-credentials: false`, Node version from `.node-version`.
+- Updated eslint 10, @eslint/js 10, globals 17, TypeScript 7, and bigdecimal 4.1. Dependabot now groups npm minor and patch updates and ignores `@types/node` majors.
+
 ## 2.0.0 - 2026-12-28
 
 - Rebuilt the site as a CDN provider directory with 30 providers in 7 categories, sourced from `_data/providers.yml`.

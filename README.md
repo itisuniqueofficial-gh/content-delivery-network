@@ -99,7 +99,30 @@ docker run -p 8080:8080 -e TRUST_PROXY=true cdn-directory
 
 Put the container behind a TLS-terminating proxy or CDN. Keep `TRUST_PROXY=false` unless that proxy sets `X-Forwarded-For`.
 
-**Static host (no diagnostics):** build with `bundle exec jekyll build` and publish `_site/`. `_headers` and `_redirects` are honoured by Cloudflare Pages and Netlify. To enable diagnostics, run the Node server elsewhere, set `diagnostics_api`, `CORS_ORIGINS`, and `connect-src`.
+**Cloudflare Pages (static site, production at `cdn.itisuniqueofficial.com`):** the project uses Cloudflare's native GitHub integration. Do not add a second deployment workflow.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `bash scripts/pages-build.sh` |
+| Build output directory | `_site` |
+| Root directory | (empty) |
+| Environment variables | `JEKYLL_ENV=production` (set by the script as well) |
+| Preview deployments | All branches and pull requests |
+
+`scripts/pages-build.sh` installs gems, validates the library registry and provider data, builds Jekyll, and runs the site checks. If any step fails, Pages does not publish. Node.js 22 comes from `.node-version`. `_headers` and `_redirects` are applied by Pages. No API token or GitHub secret is needed, because Cloudflare pulls from GitHub through its installed GitHub App.
+
+GitHub Actions (`CI`) runs the full test suite (lint, types, unit and API tests, Playwright, axe, Lighthouse) on every push and pull request. Pages builds in parallel and cannot wait for CI, so keep `main` protected: require the CI checks on pull requests before merging.
+
+Diagnostics need the Node server, because Workers cannot resolve DNS, pin connections to checked addresses, or reach arbitrary ports. On Pages the diagnostics page reports that the service is unavailable. To enable it, run the container elsewhere, then set `diagnostics_api` in `_config.yml`, `CORS_ORIGINS` on the server, and add the origin to `connect-src` in `_headers`.
+
+**Other static hosts:** build with `bundle exec jekyll build` and publish `_site/`. `_headers` and `_redirects` are honoured by Netlify as well.
+
+### Troubleshooting
+
+- **Pages build fails with a YAML error:** quote flow-sequence items that contain `?`, `:`, `#`, or `@` in `_data/providers.yml`. Pages uses a different libyaml than local Ruby.
+- **Pages build fails in `scripts/pages-build.sh`:** run it locally; it reproduces the Pages build.
+- **Diagnostics unavailable on Pages:** expected; see above.
 
 ## Security
 

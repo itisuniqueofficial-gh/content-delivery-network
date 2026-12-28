@@ -35,10 +35,10 @@ function legacyCopy(text) {
   area.className = 'sr-only';
   document.body.appendChild(area);
   area.select();
-  let ok = false;
+  let ok;
   try {
     ok = document.execCommand('copy');
-  } catch (error) {
+  } catch {
     ok = false;
   }
   area.remove();

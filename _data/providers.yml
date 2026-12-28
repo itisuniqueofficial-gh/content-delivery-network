@@ -664,7 +664,7 @@
   status: operational
   summary: Modern CDN that serves npm, JSR, and GitHub packages as ES modules, with no build step.
   description: esm.sh converts packages to browser-ready ES modules on demand. It supports npm, JSR, and GitHub sources, dependency overrides, and import maps. The project is open source and can be self-hosted.
-  features: [ES module conversion, npm, JSR and GitHub sources, Dependency pinning with ?deps, Import map friendly, TypeScript, Vue, and Svelte transforms, Self-hostable]
+  features: ["ES module conversion", "npm", "JSR and GitHub sources", "Dependency pinning with ?deps", "Import map friendly", "TypeScript", "Vue", "and Svelte transforms", "Self-hostable"]
   protocols: []
   http2: null
   http3: null

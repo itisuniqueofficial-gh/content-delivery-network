@@ -98,11 +98,21 @@ npx playwright test
 - User-facing docs live in `docs/` and are published under `/docs/`.
 - Record notable changes in CHANGELOG.md.
 
+## Deployment (Cloudflare Pages)
+
+- Production is Cloudflare Pages with its native GitHub integration (project `content-delivery-network`, production branch `main`, output `_site`, build command `bash scripts/pages-build.sh`). Do not add a GitHub Actions deploy job or `wrangler.toml`; two deployers would compete. Changing the build command means editing `scripts/pages-build.sh`, then updating README.md.
+- No Cloudflare secret is stored in GitHub. If a Wrangler-based workflow is ever needed, use `CLOUDFLARE_API_TOKEN` (Account > Cloudflare Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID` as repository secrets.
+- The diagnostics API cannot run on Pages or Workers (no DNS pinning, port limits). It runs from the Docker image; the static site degrades gracefully.
+- Runtimes: Node from `.node-version` (22), Ruby 3.3 in CI (Pages uses its default Ruby). Pages parses YAML with a different libyaml: quote flow-sequence items containing `?`, `:`, `#`, or `@`.
+- Release: merge to `main` after CI passes; Pages deploys it. Record changes in CHANGELOG.md.
+
 ## CI/CD
 
 - `.github/workflows/validate.yml`: build and data validation, lint, type check, unit and API tests, `npm audit`, Playwright (workflows, axe, responsive), and Lighthouse. All jobs must pass.
 - `.github/workflows/links.yml`: weekly external link check of vendor URLs. Fix broken vendor links in `_data/providers.yml` promptly.
 - Never disable a workflow or a check to make CI pass.
+- Pin every action to a full commit SHA with a version comment. Keep `permissions: contents: read`, `timeout-minutes`, `persist-credentials: false`, and concurrency on each workflow. Dependabot updates the pins.
+- `@types/node` stays on the major of the supported Node runtime.
 
 ## Dependency management
 
