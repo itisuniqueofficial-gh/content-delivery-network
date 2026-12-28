@@ -23,7 +23,7 @@
     "@playwright/test": "^1.50.0",
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
-    "globals": "^16.0.0",
+    "globals": "^17.15.1",
     "lighthouse": "^13.9.1",
     "typescript": "^5.6.0"
   }
