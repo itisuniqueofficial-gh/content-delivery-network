@@ -223,6 +223,22 @@ legend { padding-inline: var(--space-1); font-weight: 700; }
 .dir-table thead th, .cmp-table thead th { background: var(--accent); color: var(--on-accent); font-size: var(--fs-sm); }
 .cmp-table thead a, .dir-table thead a { color: var(--on-accent); }
 .spec th { width: 34%; background: var(--soft); }
+/* Fixed layout plus anywhere-wrapping: one unbreakable value (a URL, a token, a CSP) must wrap
+   inside its cell instead of widening the table and the page. */
+.spec { table-layout: fixed; }
+.spec th, .spec td { overflow-wrap: anywhere; }
+/* Raw technical values such as HTTP headers: monospace, a bounded name column, and name above
+   value on narrow screens. */
+.spec-code th, .spec-code td { font-family: var(--mono); font-size: var(--fs-sm); }
+/* Rows are added by JavaScript, so fixed layout takes the name column width from <col>. */
+.spec-code .spec-name { width: 11rem; }
+@media (min-width: 62rem) { .spec-code .spec-name { width: 16rem; } }
+@media (max-width: 39.99rem) {
+  .spec-code colgroup { display: none; }
+  .spec.spec-code, .spec-code tbody, .spec-code tr, .spec.spec-code th, .spec.spec-code td { display: block; width: 100%; }
+  .spec-code tr { border-bottom: var(--bw) solid var(--line); }
+  .spec-code th, .spec-code td { border: 0; }
+}
 .row-sum { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
 .dir-table tbody th { font-weight: 700; }
 @media (max-width: 61.99rem) {
