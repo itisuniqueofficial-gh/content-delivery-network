@@ -92,6 +92,7 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Cloudflare zone settings for these headers (`itisuniqueofficial.com` zone):
   - The zone-wide Managed Transform "Add security headers" adds `X-XSS-Protection`, `Expect-CT`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: same-origin`. A Response Header Transform Rule scoped to `cdn.itisuniqueofficial.com` removes the first two and sets `X-Frame-Options: DENY`.
   - The zone HSTS setting (`max-age=15552000; includeSubDomains; preload`) replaces the HSTS header from `_headers` on every hostname. It is a zone-owner decision; `includeSubDomains` and `preload` require every subdomain to serve HTTPS.
+- Cloudflare Page Shield (zone-wide script monitoring) adds a sampled `Content-Security-Policy-Report-Only` header in production. It blocks nothing and reports to Cloudflare. The site itself sends no report-only policy. The test fixture ignores report-only messages and fails on any enforced violation.
 - Do not add third-party scripts, styles, fonts, or analytics.
 - No secrets in the repository. Configuration comes from environment variables documented in `.env.example`.
 

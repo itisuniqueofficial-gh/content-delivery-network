@@ -75,6 +75,8 @@ test.describe('provider directory', () => {
 
   test('selecting providers builds a comparison link', async ({ page }) => {
     await page.goto('/providers/');
+    // The guard is attached by the page module; without it the link is a plain link to /compare/.
+    await page.waitForLoadState('networkidle');
     const link = page.locator('[data-compare-link]');
     await expect(link).toHaveAttribute('aria-disabled', 'true');
     // aria-disabled links are not actionable for Playwright, so force the click to test the guard.
