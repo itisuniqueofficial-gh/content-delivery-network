@@ -1,0 +1,30 @@
+name: Production headers
+
+# Verifies the security headers on the live site with real HTTP requests: CSP, framing, referrer,
+# permissions, cross-origin policies, HSTS, API headers, and that Cloudflare zone features have not
+# reintroduced deprecated or conflicting headers. Network dependent, so it runs daily and on demand.
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-headers
+  cancel-in-progress: false
+
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Check production security headers
+        run: node scripts/check-headers.mjs --url https://cdn.itisuniqueofficial.com

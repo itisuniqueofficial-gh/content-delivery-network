@@ -149,7 +149,11 @@ Pages compiles `functions/` into a Worker on every build and routes only `/api/*
 
 - The diagnostics API resolves each hostname, rejects any loopback, private, link-local, CGNAT, documentation, multicast, reserved, or metadata address (including IPv4-mapped, NAT64, and 6to4 forms), pins the connection to the checked address, and re-validates every redirect. Only ports 80 and 443.
 - Timeouts, a 2 KB body limit, header-only reads, per-client rate limits, a concurrency cap, and an Origin check for cross-site posts.
-- Strict Content Security Policy (`script-src 'self'`), no inline scripts or styles, no third-party resources.
+- Strict security headers, checked in CI (`node scripts/check-headers.mjs`), before every Pages deploy, and daily against production (`.github/workflows/production.yml`, or `node scripts/check-headers.mjs --url https://cdn.itisuniqueofficial.com`):
+  - Content Security Policy: `default-src 'none'`; same-origin scripts, styles, images, fetches, and form targets only. No frames, plugins, fonts, media, workers, or manifests, and `base-uri 'none'`. Trusted Types is enforced, so HTML-string DOM APIs are blocked. There are no inline scripts, inline styles, or third-party resources.
+  - `X-Frame-Options: DENY` and `frame-ancestors 'none'` against clickjacking. Also `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a deny-by-default `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy`, and HSTS.
+  - The self-hosted library and the public data files (`/cdn/*`, `/data/*`, `/docs/openapi.json`, `/llms.txt`) are readable cross-origin. Nothing else is.
+  - API responses carry `default-src 'none'`, `no-store`, `nosniff`, `DENY`, and same-origin CORP.
 - All user-facing text is inserted with `textContent`. Templates escape data values.
 - `Set-Cookie` values from diagnosed sites are redacted. URLs and results are not stored or logged.
 

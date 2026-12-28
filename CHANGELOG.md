@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Security headers:
+  - CSP tightened from `default-src 'self'` to `default-src 'none'`, with only the sources the site uses. Removed `data:` images and font loading. Added `media-src`, `frame-src`, `worker-src`, and `manifest-src` as `'none'`, and `base-uri 'none'`. Trusted Types is now enforced.
+  - Added `X-Frame-Options: DENY`, COEP `require-corp`, and CORP (`same-origin`, or `cross-origin` for public files), and broadened `Permissions-Policy`.
+  - `Access-Control-Allow-Origin: *` is now sent only on public files.
+  - API responses gained `X-Frame-Options`, same-origin CORP, `base-uri`, and `form-action`.
+  - A Cloudflare transform rule for this hostname removes the deprecated `X-XSS-Protection` and `Expect-CT` that the zone added, and fixes its conflicting `X-Frame-Options: SAMEORIGIN`.
+  - New `scripts/check-headers.mjs` runs in CI, before every Pages deploy, and daily against production. A Playwright fixture fails any test that logs a policy violation.
 - Fixed: the last production console error, an inline script from Cloudflare JavaScript Detections that the CSP blocked. It is now turned off for the zone; no zone rule used it. 17 live pages now log no console errors.
 - Fixed: "Could not load the diagnostics module ... does not provide an export named 'describeTls'" for visitors whose browser still cached an old `lib/diagnostics.js`. When a page module fails to import, the page now re-downloads its scripts and styles past the cache and reloads once. If that fails too, it shows the error, without looping.
 - Fixed: the Web Analytics beacon, which the CSP blocked, is no longer injected on this hostname (Configuration Rule `disable_rum`). Tried and reverted: `no-transform` on HTML, because it also turned off Cloudflare's HTML compression. The Node server now applies `_headers` like Pages: repeated values are joined and `! Name` detaches a header.

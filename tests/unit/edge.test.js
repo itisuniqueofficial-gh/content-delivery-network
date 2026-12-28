@@ -154,7 +154,9 @@ test('handler returns the diagnosis with API security headers', async () => {
   assert.deepEqual(await res.json(), { ok: true, status: 200 });
   assert.deepEqual(seen, ['https://example.com/']);
   assert.equal(res.headers.get('cache-control'), 'no-store');
-  assert.equal(res.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'");
+  assert.equal(res.headers.get('content-security-policy'), "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin');
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
 });
 

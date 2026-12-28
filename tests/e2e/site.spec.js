@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { ALL_PAGES } from './pages.js';
 
 test.describe('routes', () => {

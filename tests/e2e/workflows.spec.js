@@ -1,9 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-/** @param {import('@playwright/test').Page} page */
-const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+/**
+ * Read the clipboard to assert exactly what a copy button wrote. The site denies clipboard-read in
+ * its Permissions-Policy (it never reads the clipboard), so the read happens in a test-only page on
+ * the same origin, served by the test without that header. The clipboard is shared by the context.
+ * @param {import('@playwright/test').Page} page
+ */
+const clipboard = async (page) => {
+  const reader = await page.context().newPage();
+  await reader.route('**/__test-clipboard-reader', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>clipboard</title>' }));
+  await reader.goto(new URL('/__test-clipboard-reader', page.url()).href);
+  const text = await reader.evaluate(() => navigator.clipboard.readText());
+  await reader.close();
+  return text;
+};
 
 test.describe('provider directory', () => {
   test('search, filters, sort, counts, empty state, and clear', async ({ page }) => {
@@ -393,12 +405,72 @@ test.describe('pages and SEO behaviour', () => {
     }
   });
 
-  test('security headers are sent for pages', async ({ request }) => {
-    const r = await request.get('/');
-    const h = r.headers();
-    expect(h['content-security-policy']).toContain("script-src 'self'");
-    expect(h['x-content-type-options']).toBe('nosniff');
-    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  test('security headers are sent for pages, assets, public data, and the API', async ({ request }) => {
+    const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
+    for (const path of ['/', '/providers/cloudflare/', '/diagnostics/', '/assets/js/main.js', '/assets/css/main.css', '/no-such-page/']) {
+      const h = (await request.get(path)).headers();
+      expect(h['content-security-policy'], path).toBe(CSP);
+      expect(h['x-content-type-options'], path).toBe('nosniff');
+      expect(h['x-frame-options'], path).toBe('DENY');
+      expect(h['referrer-policy'], path).toBe('same-origin');
+      expect(h['cross-origin-opener-policy'], path).toBe('same-origin');
+      expect(h['cross-origin-embedder-policy'], path).toBe('require-corp');
+      expect(h['cross-origin-resource-policy'], path).toBe('same-origin');
+      expect(h['strict-transport-security'], path).toMatch(/^max-age=\d{8,}/);
+      expect(h['permissions-policy'], path).toContain('camera=()');
+      expect(h['permissions-policy'], path).toContain('clipboard-write=(self)');
+      expect(h['access-control-allow-origin'], path).toBeUndefined();
+      expect(h['x-xss-protection'], path).toBeUndefined();
+      expect(h['x-powered-by'], path).toBeUndefined();
+    }
+    for (const path of ['/cdn/jquery/3.7.1/jquery.min.js', '/data/providers.json', '/docs/openapi.json', '/llms.txt']) {
+      const h = (await request.get(path)).headers();
+      expect(h['access-control-allow-origin'], path).toBe('*');
+      expect(h['cross-origin-resource-policy'], path).toBe('cross-origin');
+      expect(h['x-content-type-options'], path).toBe('nosniff');
+    }
+    for (const res of [await request.get('/api/health'), await request.post('/api/diagnose', { headers: { origin: 'https://evil.example' }, data: {} })]) {
+      const h = res.headers();
+      expect(h['content-security-policy']).toBe("default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+      expect(h['cache-control']).toBe('no-store');
+      expect(h['x-content-type-options']).toBe('nosniff');
+      expect(h['x-frame-options']).toBe('DENY');
+      expect(h['cross-origin-resource-policy']).toBe('same-origin');
+      expect(h['content-type']).toContain('application/json');
+    }
+  });
+
+  test('the browser enforces the CSP: inline script, HTML injection, foreign scripts, plugins, and framing are blocked', async ({ browser }) => {
+    const page = await browser.newPage();
+    /** @type {string[]} */
+    const messages = [];
+    page.on('console', (m) => messages.push(m.text()));
+    await page.goto('/providers/');
+    const result = await page.evaluate(async () => {
+      /** @type {string[]} */
+      const violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => violations.push(e.violatedDirective));
+      const w = /** @type {any} */ (window);
+      let htmlInjection = 'allowed';
+      try { document.body.insertAdjacentHTML('beforeend', '<b>x</b>'); } catch { htmlInjection = 'blocked'; }
+      let inline = 'allowed';
+      try { const s = document.createElement('script'); s.textContent = 'window.__inline = 1'; document.body.append(s); } catch { inline = 'blocked'; }
+      const foreign = document.createElement('img');
+      foreign.src = 'https://example.com/x.png';
+      document.body.append(foreign);
+      const frame = document.createElement('iframe');
+      frame.src = '/about/';
+      document.body.append(frame);
+      let plugin = 'allowed';
+      try { const obj = document.createElement('object'); obj.data = '/assets/img/logo.svg'; document.body.append(obj); } catch { plugin = 'blocked'; }
+      await new Promise((r) => setTimeout(r, 500));
+      return { htmlInjection, inline, plugin, ran: w.__inline === 1, violations };
+    });
+    expect(result.htmlInjection, 'Trusted Types blocks HTML string sinks').toBe('blocked');
+    expect(result.inline === 'blocked' || !result.ran, 'inline script does not run').toBe(true);
+    expect(result.plugin === 'blocked' || result.violations.includes('object-src'), 'plugins are blocked').toBe(true);
+    expect(result.violations).toEqual(expect.arrayContaining(['img-src', 'frame-src']));
+    await page.close();
   });
 
   test('no console errors on core pages', async ({ page }) => {
