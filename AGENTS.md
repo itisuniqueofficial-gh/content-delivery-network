@@ -46,6 +46,8 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Mobile first. Breakpoints: 40rem, 62rem, 120rem. Minimum supported width 320 px.
 - Tables stack into cards below 62rem. Long values must wrap (`overflow-wrap: anywhere`) instead of overflowing. Badges inside table cells may wrap. A wide data table that can still exceed its container (for example with enlarged text) goes in `.table-scroll` with `data-scroll-container`, `role="region"`, an `aria-label`, and `tabindex="0"`.
 - Grid children that contain code or tables need `min-width: 0`.
+- Tables that show untrusted or technical values (`.spec`) use `table-layout: fixed` and `overflow-wrap: anywhere`, so one long token cannot widen the page. Body-level `overflow-wrap: break-word` does not shrink table columns. Set column widths with `<col>` when rows are added by JavaScript.
+- Test content that JavaScript renders, not only the initial page. Render it with realistic worst-case data (long URLs, tokens, headers) and run `auditLayout`.
 - `tests/e2e/responsive.spec.js` checks core pages at 12 viewports (320, 360, 375, 390, 430, 576, 768, 1024, 1280, 1440, 1920, and 3440 px), every sitemap page at 320 and 1280 px, and core pages with text at 200%. It fails on page-level horizontal overflow, elements past the viewport, text clipped by `overflow: hidden`, and overlapping controls (`tests/e2e/layout-audit.js`). Only `pre` and elements marked `data-scroll-container` may scroll horizontally, and only inside themselves.
 - New pages are picked up from the sitemap automatically. Add noindex pages to `CORE_PAGES` in `tests/e2e/pages.js`.
 

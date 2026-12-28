@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: on the diagnostics page, a long unbreakable header value (such as Cloudflare's `report-to`) widened the whole page by over 1,200 px. `.spec` tables now use fixed layout with `overflow-wrap: anywhere`. The response headers table is monospace, has a bounded name column, and stacks name above value below 40rem. A Playwright test renders a report with long values at all 12 viewports.
 - Fixed: the provider directory overflowed the page by 116 px at 1024 px wide (status badges could not wrap), and the desktop navigation overflowed by 4 px with text at 200%. The directory table now sits in a labelled, keyboard-scrollable region for enlarged text.
 - The home page no longer claims diagnostics report TLS, protocol, and timing on every deployment. Category counts are announced as "N providers".
 - Added `/llms.txt` and `/docs/openapi.json` (OpenAPI 3.1 for the diagnostics API), both generated from or checked against the code, and a human-readable site map at `/sitemap/`, linked from the footer.

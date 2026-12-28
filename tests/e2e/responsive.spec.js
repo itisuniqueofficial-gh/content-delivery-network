@@ -79,3 +79,48 @@ test.describe('text at 200%', () => {
     });
   }
 });
+
+// A rendered diagnostics report with real-world unbreakable values: the Cloudflare report-to
+// header, a long CSP, and long URLs in the redirect chain. These once widened the whole page.
+const LONG = 'https://b.nel.cloudflare.com/report/v4?s=v2%3AAptqPdjSN1QZ6PsuQxxFkU2XXfIJIYl2btmzwZ8heztjyLRDX8uUaXwsYPWgEtqASL2eQcXmnvIB1E6xSlWVN7YqbgqypDzdYTkeLqa9c1ZugCmRFu69asZzN2FcyhahuPVIQ32wpwOo%2BcNi%2FG';
+const LONG_REPORT = {
+  ok: true, runtime: 'edge', requestedUrl: `https://example.com/${'a'.repeat(180)}`, finalUrl: `https://example.com/${'b'.repeat(180)}`, status: 200, statusText: 'OK',
+  protocol: null, http3Advertised: true, tls: null, address: null,
+  timing: { dnsMs: null, connectMs: null, tlsMs: null, ttfbMs: 12, totalMs: 12 }, contentType: 'application/javascript', contentLength: 44758,
+  chain: [{ url: `https://example.com/${'a'.repeat(180)}`, status: 301, protocol: null, location: `https://example.com/${'b'.repeat(180)}` }, { url: `https://example.com/${'b'.repeat(180)}`, status: 200, protocol: null, location: null }],
+  headers: {
+    'report-to': JSON.stringify({ group: 'cf-nel', max_age: 604800, endpoints: [{ url: LONG }] }),
+    'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    'cross-origin-opener-policy': 'same-origin', etag: `"${'f'.repeat(120)}"`, 'cache-control': 'public, max-age=31536000, immutable',
+  },
+  cache: { status: 'HIT', statusHeader: 'cf-cache-status', cacheControl: 'public, max-age=31536000, immutable', age: 3, expires: null, etag: `"${'f'.repeat(120)}"`, lastModified: null, vary: 'Accept-Encoding', hints: ['Cloudflare'] },
+  checkedAt: '2026-12-28T13:31:16.000Z', elapsedMs: 12,
+};
+
+test.describe('diagnostics report with long values', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`fits the page at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.route('**/api/diagnose', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LONG_REPORT) }));
+      await page.goto('/diagnostics/');
+      await page.getByLabel('URL to inspect').fill('https://example.com/');
+      await page.getByRole('button', { name: 'Run diagnostics' }).click();
+      await expect(page.locator('[data-headers]')).toContainText('report-to');
+      expectClean(await page.evaluate(auditLayout));
+      // Narrow screens stack name above value at full width. Wider screens give the name a bounded
+      // column (11rem, 16rem from 62rem) so neither header names nor values are squeezed.
+      const widths = await page.locator('[data-headers] tr').first().evaluate((tr) => {
+        const [th, td] = /** @type {HTMLElement[]} */ ([...tr.children]);
+        return { row: tr.getBoundingClientRect().width, name: th.getBoundingClientRect().width, value: td.getBoundingClientRect().width };
+      });
+      if (viewport.width < 640) {
+        expect(Math.abs(widths.name - widths.row), 'stacked name cell spans the row').toBeLessThanOrEqual(2);
+      } else {
+        const rem = 16;
+        expect(widths.name).toBeGreaterThanOrEqual((viewport.width >= 992 ? 16 : 11) * rem - 1);
+        expect(widths.name).toBeLessThanOrEqual((viewport.width >= 992 ? 16 : 11) * rem + 1);
+        expect(widths.value).toBeGreaterThan(widths.name);
+      }
+    });
+  }
+});
