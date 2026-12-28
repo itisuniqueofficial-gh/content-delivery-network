@@ -1,0 +1,26 @@
+name: External links
+
+# Checks vendor URLs in the provider data and the URL builder examples. Network dependent,
+# so it runs weekly and on demand instead of blocking every push.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bundle exec jekyll build
+      - run: node scripts/check-links.mjs

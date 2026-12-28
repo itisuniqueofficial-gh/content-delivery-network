@@ -1,0 +1,3 @@
+---
+slug: firebase-hosting
+---

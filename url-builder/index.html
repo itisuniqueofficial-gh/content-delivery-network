@@ -1,0 +1,87 @@
+---
+layout: default
+title: CDN URL builder
+description: Generate public CDN URLs for jsDelivr, cdnjs, unpkg, esm.sh, and Statically, map your own origin path to a CDN hostname, and copy the result.
+module: url-builder
+breadcrumbs: []
+---
+{%- assign builder_providers = site.data.providers | where_exp: 'p', 'p.url_builder' -%}
+{%- assign custom_providers = site.data.providers | where: 'account_specific', true | where: 'status', 'operational' -%}
+<div class="wrap">
+  {% include breadcrumbs.html %}
+  <div class="page-head">
+    <h1>CDN URL builder</h1>
+    <p class="lead">Public library CDNs use shared URLs. Account-based CDNs use a hostname from your own account, so this tool never invents one for you.</p>
+  </div>
+
+  <noscript><p class="notice notice-bad">The URL builder needs JavaScript. URL formats for each provider are listed on its <a href="{{ '/providers/' | relative_url }}">profile page</a>.</p></noscript>
+
+  <form class="builder" data-builder novalidate>
+    <fieldset class="modes">
+      <legend>What do you want to build?</legend>
+      <label><input type="radio" name="mode" value="public" checked> Public library URL</label>
+      <label><input type="radio" name="mode" value="custom"> URL on my own CDN hostname</label>
+      <label><input type="radio" name="mode" value="local"> This site's library</label>
+    </fieldset>
+
+    <section data-mode-panel="public" aria-labelledby="pub-title">
+      <h2 id="pub-title">Public library URL</h2>
+      <p class="muted">These URLs work for anyone and need no account.</p>
+      <div class="grid-2">
+        <div class="field"><label for="b-provider">CDN</label>
+          <select id="b-provider" name="provider">{% for p in builder_providers %}<option value="{{ p.slug }}">{{ p.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="b-source">Source</label><select id="b-source" name="source"></select></div>
+      </div>
+      <div class="grid-2" data-fields="npm">
+        <div class="field"><label for="b-package">Package name</label><input id="b-package" name="package" autocomplete="off" spellcheck="false" placeholder="jquery or @scope/name" aria-describedby="b-package-err"><p class="err" id="b-package-err" data-err="package" hidden></p></div>
+        <div class="field"><label for="b-version-npm">Version</label><input id="b-version-npm" name="version" autocomplete="off" spellcheck="false" placeholder="3.7.1" aria-describedby="b-version-npm-err"><p class="err" id="b-version-npm-err" data-err="version" hidden></p></div>
+      </div>
+      <div class="grid-2" data-fields="gh" hidden>
+        <div class="field"><label for="b-user">GitHub user or organization</label><input id="b-user" name="user" autocomplete="off" spellcheck="false" aria-describedby="b-user-err"><p class="err" id="b-user-err" data-err="user" hidden></p></div>
+        <div class="field"><label for="b-repo">Repository</label><input id="b-repo" name="repo" autocomplete="off" spellcheck="false" aria-describedby="b-repo-err"><p class="err" id="b-repo-err" data-err="repo" hidden></p></div>
+        <div class="field"><label for="b-ref">Tag or commit</label><input id="b-ref" name="ref" autocomplete="off" spellcheck="false" placeholder="v1.0.0" aria-describedby="b-ref-err"><p class="err" id="b-ref-err" data-err="ref" hidden></p></div>
+      </div>
+      <div class="grid-2" data-fields="cdnjs" hidden>
+        <div class="field"><label for="b-lib">Library name</label><input id="b-lib" name="library" autocomplete="off" spellcheck="false" placeholder="jquery" aria-describedby="b-lib-err"><p class="err" id="b-lib-err" data-err="library" hidden></p></div>
+        <div class="field"><label for="b-version-cdnjs">Version</label><input id="b-version-cdnjs" name="version" autocomplete="off" spellcheck="false" placeholder="3.7.1" aria-describedby="b-version-cdnjs-err"><p class="err" id="b-version-cdnjs-err" data-err="version" hidden></p></div>
+      </div>
+      <div class="field"><label for="b-file">File path <span class="opt" data-file-optional>(optional)</span></label><input id="b-file" name="file" autocomplete="off" spellcheck="false" placeholder="dist/jquery.min.js" aria-describedby="b-file-err"><p class="err" id="b-file-err" data-err="file" hidden></p></div>
+      <p class="actions"><span class="label">Real examples:</span> <span data-examples></span></p>
+    </section>
+
+    <section data-mode-panel="custom" aria-labelledby="cus-title" hidden>
+      <h2 id="cus-title">URL on my own CDN hostname</h2>
+      <p class="notice" role="note"><strong>Account-specific.</strong> The result only works after you configure that hostname in your own CDN account and point it at your origin. Use the diagnostics tool to confirm.</p>
+      <div class="field"><label for="c-provider">CDN you use (optional)</label>
+        <select id="c-provider" name="cprovider"><option value="">Other or not listed</option>{% for p in custom_providers %}<option value="{{ p.slug }}" data-hint="{{ p.account_host_hint | escape }}">{{ p.name }}</option>{% endfor %}</select>
+        <p class="hint" data-host-hint hidden></p></div>
+      <div class="field"><label for="c-base">CDN base URL</label><input id="c-base" name="base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://cdn.example.com" aria-describedby="c-base-err"><p class="err" id="c-base-err" data-err="base" hidden></p></div>
+      <div class="field"><label for="c-asset">Origin URL or asset path</label><input id="c-asset" name="asset" autocomplete="off" spellcheck="false" placeholder="https://www.example.com/assets/app.css or /assets/app.css" aria-describedby="c-asset-err c-asset-help"><p class="hint" id="c-asset-help">A full URL contributes its path and query string only. Its host is replaced by the CDN base URL.</p><p class="err" id="c-asset-err" data-err="asset" hidden></p></div>
+    </section>
+
+    <section data-mode-panel="local" aria-labelledby="loc-title" hidden>
+      <h2 id="loc-title">This site's library</h2>
+      <p class="muted">Files mirrored on this site under <code>/cdn/</code>.</p>
+      <div class="grid-2">
+        <div class="field"><label for="l-lib">Library</label><select id="l-lib" name="lib"></select></div>
+        <div class="field"><label for="l-file">File</label><select id="l-file" name="lfile"></select></div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn btn-ghost" type="reset" data-reset>Reset</button>
+    </div>
+  </form>
+
+  <section class="result" aria-labelledby="res-title" aria-live="polite">
+    <h2 id="res-title">Generated URL</h2>
+    <p class="muted" data-result-empty>Fill in the fields above. The URL appears here as you type.</p>
+    <div data-result hidden>
+      <p class="badges"><span class="badge" data-result-kind></span></p>
+      <div class="lib-url"><code data-result-url></code><button class="btn btn-sm copy-btn" type="button" data-copy="" data-copy-label="generated URL" data-result-copy aria-label="Copy generated URL">Copy</button></div>
+      <p class="actions"><a class="btn btn-sm btn-ghost" data-result-diag href="{{ '/diagnostics/' | relative_url }}">Test this URL in diagnostics</a></p>
+      <p class="muted" data-result-note></p>
+    </div>
+  </section>
+  <script type="application/json" id="builder-data">{"providers":[{% for p in builder_providers %}{"slug":{{ p.slug | jsonify }},"name":{{ p.name | jsonify }},"sources":{{ p.url_builder | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}],"library":[{% for c in site.data.cdns %}{"slug":{{ c.slug | jsonify }},"name":{{ c.name | jsonify }},"version":{{ c.version | jsonify }},"files":{{ c.files | map: 'path' | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}],"origin":{{ site.url | jsonify }}}</script>
+</div>

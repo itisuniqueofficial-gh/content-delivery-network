@@ -1,10 +1,14 @@
-- label: Home
-  url: /
+- label: Providers
+  url: /providers/
+- label: Compare
+  url: /compare/
+- label: URL builder
+  url: /url-builder/
+- label: Diagnostics
+  url: /diagnostics/
 - label: Library
   url: /library/
-- label: Search
-  url: /search/
-- label: Status
-  url: /status/
 - label: Docs
-  url: /docs/cdn-mapping/
+  url: /docs/
+- label: FAQ
+  url: /faq/

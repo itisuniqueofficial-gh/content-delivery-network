@@ -1,5 +1,7 @@
 ---
 layout: page
+breadcrumbs:
+  - { title: Documentation, url: /docs/ }
 title: Update CDN Version
 description: How to add new local CDN versions while keeping existing versions stable.
 permalink: /docs/update-version/

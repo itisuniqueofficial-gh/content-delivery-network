@@ -1,0 +1,41 @@
+---
+layout: default
+title: Compare CDN providers
+description: Compare CDN providers side by side on pricing model, free tier, HTTP/3, IPv6, TLS, caching, purging, image optimization, security, and API support.
+module: compare
+breadcrumbs: []
+---
+<div class="wrap" data-src="{{ '/data/providers.json' | relative_url }}" data-provider-base="{{ '/providers/' | relative_url }}">
+  {% include breadcrumbs.html %}
+  <div class="page-head">
+    <h1>Compare CDN providers</h1>
+    <p class="lead">Choose two to five providers. Rows that differ are marked. This tool compares documented capabilities only. It does not measure speed or price.</p>
+  </div>
+
+  <noscript><p class="notice notice-bad">The comparison tool needs JavaScript. You can still read each profile in the <a href="{{ '/providers/' | relative_url }}">provider directory</a>.</p></noscript>
+
+  <div class="toolbar" data-compare-controls hidden>
+    <div class="field grow">
+      <label for="cmp-add">Add a provider</label>
+      <select id="cmp-add" data-add-select><option value="">Select a provider</option></select>
+    </div>
+    <button class="btn" type="button" data-add-button>Add to comparison</button>
+    <label class="check"><input type="checkbox" data-diff-only> Show only differences</label>
+  </div>
+
+  <p class="muted" data-cmp-hint hidden>Select at least two providers to compare. You can add up to 5.</p>
+  <ul class="chosen" aria-label="Providers in this comparison" data-chosen></ul>
+
+  <div class="actions" data-cmp-actions hidden>
+    <button class="btn btn-sm" type="button" data-copy-md>Copy as Markdown</button>
+    <button class="btn btn-sm" type="button" data-copy-text>Copy as text</button>
+    <button class="btn btn-sm" type="button" data-copy-link>Copy link to this comparison</button>
+    <button class="btn btn-sm btn-ghost" type="button" data-cmp-clear>Clear all</button>
+  </div>
+
+  <p class="result-count" role="status" data-cmp-status></p>
+  <div class="cmp-wrap" data-cmp-output></div>
+  <p class="muted" data-cmp-note hidden>Performance note: this directory publishes no benchmark data. Real-world speed depends on your audience, origin, and configuration. Use the <a href="{{ '/diagnostics/' | relative_url }}">diagnostics tool</a> to inspect your own URLs.</p>
+  <p class="notice notice-bad" data-cmp-error hidden>Provider data could not be loaded. Reload the page, or browse the <a href="{{ '/providers/' | relative_url }}">provider directory</a>.</p>
+  <script type="application/json" id="cmp-categories">{ {% for c in site.data.provider_categories %}{{ c.slug | jsonify }}: {{ c.name | jsonify }}{% unless forloop.last %},{% endunless %}{% endfor %} }</script>
+</div>

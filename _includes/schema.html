@@ -1,0 +1,6 @@
+{%- if page.url == '/' -%}
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":{{ '/#website' | absolute_url | jsonify }},"name":{{ site.title | jsonify }},"url":{{ '/' | absolute_url | jsonify }},"description":{{ site.description | jsonify }},"publisher":{"@id":{{ '/#organization' | absolute_url | jsonify }}}},{"@type":"Organization","@id":{{ '/#organization' | absolute_url | jsonify }},"name":{{ site.organization.name | jsonify }},"url":{{ site.organization.url | jsonify }},"logo":{{ site.organization.logo | absolute_url | jsonify }}}]}</script>
+{%- endif -%}
+{%- if page.url != '/' and page.breadcrumbs -%}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":{{ '/' | absolute_url | jsonify }}}{% for crumb in page.breadcrumbs %},{"@type":"ListItem","position":{{ forloop.index | plus: 1 }},"name":{{ crumb.title | jsonify }},"item":{{ crumb.url | absolute_url | jsonify }}}{% endfor %},{"@type":"ListItem","position":{{ page.breadcrumbs.size | plus: 2 }},"name":{{ provider.name | default: page.title | jsonify }}}]}</script>
+{%- endif -%}

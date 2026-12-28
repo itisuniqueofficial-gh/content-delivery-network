@@ -1,0 +1,9 @@
+.git
+node_modules
+vendor
+_site
+.jekyll-cache
+.bundle
+test-results
+playwright-report
+.serena

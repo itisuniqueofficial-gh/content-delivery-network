@@ -1,5 +1,6 @@
-title: It Is Unique Official Local CDN Library
-description: A clean, searchable local CDN library for versioned scripts, stylesheets, icons, security tools, and utility assets served from cdn.itisuniqueofficial.com.
+title: CDN Directory
+tagline: Compare CDN providers, build URLs, and test delivery
+description: A directory of CDN providers with sourced comparisons, a CDN URL builder, delivery diagnostics, and a self-hosted library of versioned open-source assets.
 url: "https://cdn.itisuniqueofficial.com"
 baseurl: ""
 lang: en
@@ -10,20 +11,59 @@ organization:
   url: "https://www.itisuniqueofficial.com"
   logo: "/assets/img/logo.svg"
 
+# Base URL of the diagnostics API. Leave empty to use the same origin as the site
+# (the bundled Node server serves both). Set to an absolute https URL when the API runs elsewhere.
+# If you set this, add the origin to connect-src in _headers and the server CORS_ORIGINS variable.
+diagnostics_api: ""
+
+collections:
+  providers:
+    output: true
+    permalink: /providers/:name/
+
 defaults:
   - scope:
       path: ""
     values:
       layout: default
       image: "/assets/img/open-graph.png"
+  - scope:
+      path: ""
+      type: providers
+    values:
+      layout: provider
+      nav: /providers/
+      breadcrumbs:
+        - { title: Providers, url: /providers/ }
 
 permalink: pretty
 markdown: kramdown
 exclude:
   - Gemfile
   - Gemfile.lock
+  - AGENTS.md
   - CONTRIBUTING.md
   - CHANGELOG.md
+  - README.md
+  - CDN-MAPPING.md
+  - Dockerfile
+  - .dockerignore
+  - .env.example
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - eslint.config.js
+  - playwright.config.js
   - node_modules
   - vendor
   - scripts
+  - server
+  - tests
+  - .github
+  - .serena
+  - .bundle
+  - test-results
+  - playwright-report
+include:
+  - _headers
+  - _redirects

@@ -15,7 +15,7 @@ valid_statuses = Set["active", "deprecated", "experimental"]
 valid_types = Set["css", "js", "font", "utility", "ui", "analytics"]
 valid_file_types = Set["css", "js", "font"]
 required_fields = %w[name slug category type version status description local_base local_url original_source license icon tags files usage fallback_note]
-required_pages = %w[index.html search.html status.html robots.txt sitemap.xml README.md CDN-MAPPING.md]
+required_pages = %w[index.html search.html status.html robots.txt sitemap.xml README.md AGENTS.md docs/cdn-mapping.md]
 errors = []
 seen = {}
 

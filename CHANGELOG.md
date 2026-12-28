@@ -1,14 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-28
+
+- Rebuilt the site as a CDN provider directory with 30 providers in 7 categories, sourced from `_data/providers.yml`.
+- Added provider pages, a comparison tool, a CDN URL builder, and a diagnostics tool backed by a Node.js API with SSRF protection.
+- New neo-brutalist design system with light and dark themes, replacing jQuery and Font Awesome on the site itself.
+- Accessibility, responsive, SEO, unit, API, and Lighthouse checks in CI. Weekly external link check.
+- Moved `/pages/about/`, `/pages/contact/`, `/pages/privacy-policy/`, and `/CDN-MAPPING/` with 301 redirects. Removed the empty fonts and analytics library pages.
+- The self-hosted library and all `/cdn/` URLs are unchanged.
+
+## 1.1.0
 
 - Expanded local CDN validation rules.
 - Added contributor documentation and GitHub templates.
 - Added GitHub Actions validation workflow.
 - Fixed version index coverage for DOMPurify.
 
-## 2026-05-22
+## 1.0.0 - 2026-05-22
 
 - Initial Jekyll local CDN platform.
-- Added local CDN registry and versioned assets.
-- Added library, search, status, and documentation pages.

@@ -1,25 +1,61 @@
 ---
 layout: default
-title: Local CDN Library Platform
-description: Search and copy locally hosted, versioned CDN files for CSS, JavaScript, icons, UI components, charts, security, and utilities.
+title: Home
+description: Compare CDN providers by verified features, build CDN URLs, run delivery diagnostics, and copy versioned open-source assets.
 ---
-{% assign latest = site.data.cdns | sort: 'added' | reverse %}
-{% include hero.html title="Developer-first local CDN library." description="All listed assets are mirrored locally, versioned under /cdn/, searchable from YAML data, and served with public URLs from https://cdn.itisuniqueofficial.com." %}
-<section class="section-block">
-  <div class="container">
-    <div class="section-heading"><h2>Browse Categories</h2><p>Every card is generated from <code>_data/categories.yml</code> and <code>_data/cdns.yml</code>.</p></div>
-    <div class="category-grid">{% for category in site.data.categories %}{% include category-card.html category=category %}{% endfor %}</div>
-  </div>
-</section>
-<section class="section-block muted">
-  <div class="container">
-    <div class="section-heading"><h2>Latest Added</h2><p>Newest local CDN registry entries.</p></div>
-    <div class="cdn-grid compact-grid">{% for cdn in latest limit:8 %}{% include cdn-card.html cdn=cdn %}{% endfor %}</div>
-  </div>
-</section>
-<section class="section-block">
-  <div class="container">
-    <div class="section-heading"><h2>Popular CDN Assets</h2><p>Commonly used local libraries and frameworks.</p></div>
-    <div class="cdn-grid compact-grid">{% assign popular = site.data.cdns | where: 'popular', true %}{% for cdn in popular %}{% include cdn-card.html cdn=cdn %}{% endfor %}</div>
-  </div>
-</section>
+{% assign providers = site.data.providers %}
+{% assign operational = providers | where: 'status', 'operational' %}
+<div class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-main">
+      <p class="eyebrow">CDN directory and tools</p>
+      <h1 id="hero-title">Pick, compare, and test a CDN without guessing.</h1>
+      <p class="lead">Every provider profile lists what is confirmed, what is not, and where the vendor documents it. Unknown values stay marked "Not verified".</p>
+      <form class="hero-search" action="{{ '/providers/' | relative_url }}" method="get" role="search">
+        <label for="home-q">Search providers</label>
+        <div class="inline">
+          <input id="home-q" name="q" type="search" autocomplete="off" placeholder="Name, feature, or category">
+          <button class="btn" type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+    <dl class="facts" aria-label="Directory contents">
+      <div><dt>Providers listed</dt><dd>{{ providers | size }}</dd></div>
+      <div><dt>Currently operating</dt><dd>{{ operational | size }}</dd></div>
+      <div><dt>Provider categories</dt><dd>{{ site.data.provider_categories | size }}</dd></div>
+      <div><dt>Self-hosted assets</dt><dd>{{ site.data.cdns | size }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="band" aria-labelledby="tools-title">
+    <h2 id="tools-title">Tools</h2>
+    <ul class="tool-grid">
+      <li><h3><a href="{{ '/compare/' | relative_url }}">Compare providers</a></h3><p>Put up to 5 providers side by side. Differences are highlighted and the table can be copied.</p></li>
+      <li><h3><a href="{{ '/url-builder/' | relative_url }}">URL builder</a></h3><p>Generate public CDN URLs for npm, GitHub, and cdnjs libraries, or map your own origin path to a CDN hostname.</p></li>
+      <li><h3><a href="{{ '/diagnostics/' | relative_url }}">Diagnostics</a></h3><p>Fetch a public URL from our server and inspect status, redirects, cache headers, TLS, protocol, and timing.</p></li>
+      <li><h3><a href="{{ '/library/' | relative_url }}">Self-hosted library</a></h3><p>Versioned open-source files served from this domain, with copyable URLs and snippets.</p></li>
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="cat-title">
+    <h2 id="cat-title">Browse by category</h2>
+    <ul class="cat-list">
+      {% for c in site.data.provider_categories %}
+      {% assign inc = providers | where: 'category', c.slug %}
+      <li>
+        <h3><a href="{{ '/providers/' | relative_url }}?category={{ c.slug }}">{{ c.name }}</a> <span class="count">{{ inc | size }}</span></h3>
+        <p>{{ c.description }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="free-title">
+    <h2 id="free-title">Providers with a listed free tier</h2>
+    <p>Free tiers change often and carry limits. Open the profile and the vendor pricing page before you depend on one.</p>
+    <ul class="inline-list">
+      {% assign free = providers | where: 'free_tier', true %}
+      {% for p in free %}<li><a href="{{ '/providers/' | append: p.slug | append: '/' | relative_url }}">{{ p.name }}</a></li>{% endfor %}
+    </ul>
+  </section>
+</div>

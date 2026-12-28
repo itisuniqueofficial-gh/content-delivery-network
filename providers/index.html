@@ -1,0 +1,80 @@
+---
+layout: default
+title: CDN provider directory
+description: Browse and filter CDN providers by category, free tier, HTTP/3, IPv6, purge API, and image optimization, with sourced capability data.
+module: directory
+breadcrumbs: []
+nav: /providers/
+---
+{% assign providers = site.data.providers %}
+<div class="wrap">
+  {% include breadcrumbs.html %}
+  <div class="page-head">
+    <h1>CDN provider directory</h1>
+    <p class="lead">Filter providers by what you need. Select two or more to compare them. "Not verified" means this directory has not confirmed the capability.</p>
+  </div>
+
+  <form class="toolbar" role="search" aria-label="Filter providers" data-directory-form>
+    <div class="field grow"><label for="f-q">Search</label><input id="f-q" name="q" type="search" autocomplete="off" placeholder="Name, feature, or category" list="provider-suggestions">
+      <datalist id="provider-suggestions">{% for p in providers %}<option value="{{ p.name | escape }}"></option>{% endfor %}</datalist></div>
+    <div class="field"><label for="f-category">Category</label>
+      <select id="f-category" name="category"><option value="all">All categories</option>{% for c in site.data.provider_categories %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="f-status">Status</label>
+      <select id="f-status" name="status"><option value="operational">Operational only</option><option value="all">Include discontinued</option></select></div>
+    <div class="field"><label for="f-sort">Sort</label>
+      <select id="f-sort" name="sort"><option value="name">Name</option><option value="category">Category</option><option value="features">Most verified features</option></select></div>
+    <fieldset class="field checks">
+      <legend>Must have</legend>
+      <label><input type="checkbox" name="free" value="1"> Free tier</label>
+      <label><input type="checkbox" name="http3" value="1"> HTTP/3</label>
+      <label><input type="checkbox" name="ipv6" value="1"> IPv6</label>
+      <label><input type="checkbox" name="purge" value="1"> Purge</label>
+      <label><input type="checkbox" name="image" value="1"> Image optimization</label>
+      <label><input type="checkbox" name="api" value="1"> API</label>
+    </fieldset>
+    <button class="btn btn-ghost" type="reset" data-clear>Clear filters</button>
+  </form>
+
+  <div class="results-bar">
+    <p class="result-count" role="status" data-result-count>{{ providers | size }} providers</p>
+    <a class="btn btn-sm" href="{{ '/compare/' | relative_url }}" data-compare-link aria-disabled="true">Compare selected (<span data-selected-count>0</span>)</a>
+  </div>
+
+  <table class="dir-table" data-directory-table>
+    <caption class="sr-only">CDN providers and verified capabilities</caption>
+    <thead>
+      <tr><th scope="col"><span class="sr-only">Select</span></th><th scope="col">Provider</th><th scope="col">Category</th><th scope="col">HTTP/3</th><th scope="col">IPv6</th><th scope="col">Free tier</th><th scope="col">Purge</th><th scope="col">Images</th><th scope="col">API</th></tr>
+    </thead>
+    <tbody>
+      {% for p in providers %}
+      {% assign cat = site.data.provider_categories | where: 'slug', p.category | first %}
+      {% capture hay %}{{ p.name }} {{ p.slug }} {{ cat.name }} {{ p.summary }} {{ p.features | join: ' ' }}{% endcapture %}
+      {% assign score = 0 %}
+      {% if p.http2 != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.http3 != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.ipv6 != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.tls != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.free_tier != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.purge != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.image_optimization != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      {% if p.api != nil %}{% assign score = score | plus: 1 %}{% endif %}
+      <tr data-slug="{{ p.slug }}" data-name="{{ p.name | downcase | escape }}" data-category="{{ p.category }}" data-category-name="{{ cat.name | downcase }}" data-status="{{ p.status }}" data-search="{{ hay | downcase | normalize_whitespace | escape }}" data-free="{{ p.free_tier }}" data-http3="{{ p.http3 }}" data-ipv6="{{ p.ipv6 }}" data-purge="{{ p.purge }}" data-image="{{ p.image_optimization }}" data-api="{{ p.api }}" data-score="{{ score }}">
+        <td data-label="Compare"><input type="checkbox" data-compare-select value="{{ p.slug }}" aria-label="Select {{ p.name | escape }} for comparison"></td>
+        <th scope="row" data-label="Provider"><a href="{{ '/providers/' | append: p.slug | append: '/' | relative_url }}">{{ p.name }}</a>{% if p.status != 'operational' %} <span class="badge badge-bad">Discontinued</span>{% endif %}<span class="row-sum">{{ p.summary }}</span></th>
+        <td data-label="Category">{{ cat.name }}</td>
+        <td data-label="HTTP/3">{% include tri.html value=p.http3 %}</td>
+        <td data-label="IPv6">{% include tri.html value=p.ipv6 %}</td>
+        <td data-label="Free tier">{% include tri.html value=p.free_tier %}</td>
+        <td data-label="Purge">{% include tri.html value=p.purge %}</td>
+        <td data-label="Images">{% include tri.html value=p.image_optimization %}</td>
+        <td data-label="API">{% include tri.html value=p.api %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="empty" data-empty hidden>
+    <p><strong>No providers match these filters.</strong></p>
+    <p>Remove a filter or search for a different term.</p>
+    <button class="btn" type="button" data-clear-all>Clear all filters</button>
+  </div>
+</div>

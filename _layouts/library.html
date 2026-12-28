@@ -1,0 +1,51 @@
+---
+layout: default
+---
+{% assign selected = page.category %}
+{% if selected %}{% assign items = site.data.cdns | where: 'category', selected %}{% else %}{% assign items = site.data.cdns %}{% endif %}
+<div class="wrap">
+  {% include breadcrumbs.html %}
+  <div class="page-head">
+    <h1>{{ page.title }}</h1>
+    <p class="lead">{{ page.description }}</p>
+  </div>
+  <nav class="chips" aria-label="Library categories">
+    <ul>
+      <li><a href="{{ '/library/' | relative_url }}"{% unless selected %} aria-current="page"{% endunless %}>All</a></li>
+      {% for c in site.data.categories %}<li><a href="{{ '/library/' | append: c.slug | append: '/' | relative_url }}"{% if selected == c.slug %} aria-current="page"{% endif %}>{{ c.name }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+  <form class="toolbar" role="search" aria-label="Filter library assets" data-library-form>
+    <div class="field grow"><label for="lib-q">Search assets</label><input id="lib-q" name="q" type="search" autocomplete="off" placeholder="Name, tag, version, or file"></div>
+    <div class="field"><label for="lib-status">Status</label>
+      <select id="lib-status" name="status"><option value="all">All</option><option value="active">Active</option><option value="deprecated">Deprecated</option><option value="experimental">Experimental</option></select></div>
+    <div class="field"><label for="lib-sort">Sort</label>
+      <select id="lib-sort" name="sort"><option value="name">Name</option><option value="added">Recently added</option></select></div>
+    <button class="btn btn-ghost" type="reset">Clear</button>
+  </form>
+  <p class="result-count" role="status" data-library-count>{{ items | size }} assets</p>
+  <noscript><p class="notice">Search and sorting need JavaScript. Every asset is still listed below.</p></noscript>
+  <ul class="lib-list" data-library-list>
+    {% for cdn in items %}
+      {% assign uid = cdn.slug | append: '-' | append: cdn.version | slugify %}
+      {% capture hay %}{{ cdn.name }} {{ cdn.slug }} {{ cdn.version }} {{ cdn.type }} {{ cdn.tags | join: ' ' }} {{ cdn.description }} {% for f in cdn.files %}{{ f.path }} {% endfor %}{% endcapture %}
+      <li class="lib-item" data-name="{{ cdn.name | downcase | escape }}" data-status="{{ cdn.status }}" data-added="{{ cdn.added }}" data-search="{{ hay | downcase | normalize_whitespace | escape }}">
+        <div class="lib-head">
+          <h2>{{ cdn.name }} <span class="ver">{{ cdn.version }}</span></h2>
+          <p class="badges"><span class="badge">{{ cdn.type }}</span><span class="badge{% if cdn.status == 'active' %} badge-ok{% elsif cdn.status == 'deprecated' %} badge-bad{% endif %}">{{ cdn.status }}</span><span class="badge">{{ cdn.license }}</span></p>
+        </div>
+        <p>{{ cdn.description }}</p>
+        <div class="lib-url"><code>{{ cdn.local_url }}</code>{% capture ul %}{{ cdn.name }} URL{% endcapture %}{% include copy-button.html text=cdn.local_url label=ul %}</div>
+        <details>
+          <summary>Snippets and files ({{ cdn.files | size }})</summary>
+          {% if cdn.usage.html %}{% capture l %}{{ cdn.name }} HTML{% endcapture %}{% include code-block.html code=cdn.usage.html label=l %}{% endif %}
+          {% if cdn.usage.css %}{% capture l %}{{ cdn.name }} CSS import{% endcapture %}{% include code-block.html code=cdn.usage.css label=l %}{% endif %}
+          {% if cdn.usage.js %}{% capture l %}{{ cdn.name }} script{% endcapture %}{% include code-block.html code=cdn.usage.js label=l %}{% endif %}
+          <ul class="plain-list files">{% for f in cdn.files %}<li><code>{{ f.path }}</code></li>{% endfor %}</ul>
+          <p class="muted">{{ cdn.fallback_note }} Upstream: <a href="{{ cdn.original_source }}" rel="noopener noreferrer" target="_blank">source<span class="sr-only"> for {{ cdn.name }} (opens in a new tab)</span></a>.</p>
+        </details>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="empty" data-library-empty hidden>No assets match your search. Clear the filters to see all assets.</p>
+</div>

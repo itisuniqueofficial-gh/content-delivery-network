@@ -1,31 +1,24 @@
-# Contributing Guide
+# Contributing
 
-## Add a New Library
+Read [AGENTS.md](AGENTS.md) first. It lists the rules every change must follow.
 
-1. Download assets from the official release, npm package, or a trusted package CDN.
-2. Store files under `/cdn/{slug}/{version}/`.
-3. Add a complete entry to `_data/cdns.yml`.
-4. Add the version to `_data/versions.yml`.
-5. Run `ruby scripts/validate-local-cdn.rb`.
-6. Run `jekyll build`.
+## Correct or add a provider
 
-## Data Rules
+1. Edit `_data/providers.yml`. Use `null` for any capability you cannot confirm in vendor documentation.
+2. For a new provider, add `_providers/<slug>.md` containing only `slug: <slug>` front matter, and link it from at least one `related` list.
+3. Do not add prices, benchmarks, or location counts. Link to the vendor's pages instead.
+4. Run `ruby scripts/validate-providers.rb`.
+5. In the pull request, link the vendor documentation for every changed value.
 
-- Use lowercase stable slugs.
-- Use an existing category slug from `_data/categories.yml`.
-- Use status `active`, `deprecated`, or `experimental`.
-- Use type `css`, `js`, `font`, `utility`, `ui`, or `analytics`.
-- Include license information for every entry.
-- Include a fallback note for every entry.
-- Keep snippets local to `https://cdn.itisuniqueofficial.com/`.
+## Add a self-hosted library or version
 
-## Version Rules
+1. Download files from the official release or npm package.
+2. Store them under `/cdn/{slug}/{version}/`. Never overwrite or delete an existing version folder.
+3. Add the entry to `_data/cdns.yml` and the version to `_data/versions.yml`.
+4. Use an existing category slug from `_data/categories.yml`, a status of `active`, `deprecated`, or `experimental`, and a type of `css`, `js`, `font`, `utility`, `ui`, or `analytics`.
+5. Include license, fallback note, tags, and usage snippets that reference only `https://cdn.itisuniqueofficial.com/`.
+6. Run `ruby scripts/validate-local-cdn.rb`.
 
-Never overwrite an existing version folder. If a library is updated, create a new version folder and keep the previous version intact for backward compatibility.
+## Code changes
 
-## UI Rules
-
-- Keep design plain and no-shadow.
-- Use semantic HTML and accessible labels.
-- Avoid adding unnecessary JavaScript.
-- Do not auto-load listed CDN libraries on the site.
+Run the full check list from AGENTS.md before you open a pull request. Add tests for new behavior. Keep changes focused and update documentation in the same pull request.

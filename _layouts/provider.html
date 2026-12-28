@@ -1,0 +1,141 @@
+---
+layout: default
+---
+{%- include meta.html -%}
+{%- assign cat = site.data.provider_categories | where: 'slug', provider.category | first -%}
+<div class="wrap">
+  {% include breadcrumbs.html %}
+  <header class="page-head provider-head">
+    <p class="eyebrow">{{ cat.name }}</p>
+    <h1>{{ provider.name }}</h1>
+    <p class="lead">{{ provider.summary }}</p>
+    <p class="badges">
+      {% if provider.status == 'operational' %}<span class="badge badge-ok">Operational service</span>{% else %}<span class="badge badge-bad">Discontinued</span>{% endif %}
+      <span class="badge">{{ cat.name }}</span>
+      {% if provider.free_tier == true %}<span class="badge">Free tier listed</span>{% endif %}
+      {% if provider.account_specific == false %}<span class="badge">Public URLs</span>{% else %}<span class="badge">Account-specific URLs</span>{% endif %}
+    </p>
+    <p class="actions">
+      <a class="btn" href="{{ provider.website }}" rel="noopener noreferrer" target="_blank">Official website<span class="sr-only"> (opens in a new tab)</span></a>
+      {% include copy-button.html text=provider.website label="official website URL" %}
+      <a class="btn btn-ghost" href="{{ '/compare/' | relative_url }}?p={{ provider.slug }}">Compare</a>
+    </p>
+  </header>
+
+  {% if provider.status != 'operational' %}
+  <div class="notice notice-bad" role="note"><strong>Not an available service.</strong> {{ provider.status_note }}</div>
+  {% endif %}
+
+  <div class="provider-layout">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#capabilities">Capabilities</a></li>
+        {% if provider.features.size > 0 %}<li><a href="#features">Features</a></li>{% endif %}
+        {% if provider.url_builder %}<li><a href="#urls">Public URL formats</a></li>{% endif %}
+        {% if provider.integration.size > 0 %}<li><a href="#integration">Integration</a></li>{% endif %}
+        <li><a href="#links">Official links</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#related">Related providers</a></li>
+      </ul>
+    </nav>
+
+    <div class="provider-body">
+      <section aria-labelledby="overview">
+        <h2 id="overview">Overview</h2>
+        <p>{{ provider.description }}</p>
+        <p class="muted">Pricing model: {{ provider.pricing_model }}{% if provider.pricing_url %} <a href="{{ provider.pricing_url }}" rel="noopener noreferrer" target="_blank">Vendor pricing information<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}</p>
+      </section>
+
+      <section aria-labelledby="capabilities">
+        <h2 id="capabilities">Capabilities</h2>
+        <p class="muted">"Not verified" means this directory has not confirmed the capability. It does not mean the capability is missing.</p>
+        <table class="spec">
+          <caption class="sr-only">Technical capabilities of {{ provider.name }}</caption>
+          <tbody>
+            <tr><th scope="row">HTTP/2</th><td>{% include tri.html value=provider.http2 %}</td></tr>
+            <tr><th scope="row">HTTP/3</th><td>{% include tri.html value=provider.http3 %}</td></tr>
+            <tr><th scope="row">IPv6</th><td>{% include tri.html value=provider.ipv6 %}</td></tr>
+            <tr><th scope="row">TLS / HTTPS</th><td>{% include tri.html value=provider.tls %}{% if provider.tls_note %} <span class="note">{{ provider.tls_note }}</span>{% endif %}</td></tr>
+            <tr><th scope="row">Supported protocols</th><td>{% if provider.protocols.size > 0 %}{{ provider.protocols | join: ', ' }}{% else %}<span class="tri tri-unk">Not verified</span>{% endif %}</td></tr>
+            <tr><th scope="row">Geographic coverage</th><td>{{ provider.coverage }}</td></tr>
+            <tr><th scope="row">Cache capabilities</th><td>{{ provider.cache }}</td></tr>
+            <tr><th scope="row">Cache purging</th><td>{% include tri.html value=provider.purge %}{% if provider.purge_note %} <span class="note">{{ provider.purge_note }}</span>{% endif %}</td></tr>
+            <tr><th scope="row">Image optimization</th><td>{% include tri.html value=provider.image_optimization %}{% if provider.image_optimization_note %} <span class="note">{{ provider.image_optimization_note }}</span>{% endif %}</td></tr>
+            <tr><th scope="row">Security features</th><td>{% if provider.security.size > 0 %}{{ provider.security | join: ', ' }}{% else %}<span class="tri tri-unk">Not verified</span>{% endif %}</td></tr>
+            <tr><th scope="row">API available</th><td>{% include tri.html value=provider.api %}</td></tr>
+            <tr><th scope="row">Free tier</th><td>{% include tri.html value=provider.free_tier %}{% if provider.free_tier_note %} <span class="note">{{ provider.free_tier_note }}</span>{% endif %}</td></tr>
+            <tr><th scope="row">Delivery URLs</th><td>{% if provider.account_specific == false %}Public, shared URLs{% elsif provider.account_specific == true %}Account-specific. Hostnames come from your own account or domain.{% else %}<span class="tri tri-unk">Not verified</span>{% endif %}</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      {% if provider.features.size > 0 %}
+      <section aria-labelledby="features">
+        <h2 id="features">Features</h2>
+        <ul class="plain-list">{% for f in provider.features %}<li>{{ f }}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+
+      {% if provider.url_builder %}
+      <section aria-labelledby="urls">
+        <h2 id="urls">Public URL formats</h2>
+        <p>{{ provider.name }} serves public files without an account. Replace the placeholders, or <a href="{{ '/url-builder/' | relative_url }}?provider={{ provider.slug }}">use the URL builder</a>.</p>
+        {% for u in provider.url_builder %}
+          {% case u.kind %}
+            {% when 'npm' %}{% capture pattern %}{{ u.base }}PACKAGE@VERSION/FILE{% endcapture %}
+            {% when 'gh' %}{% capture pattern %}{{ u.base }}USER/REPO@TAG/FILE{% endcapture %}
+            {% when 'cdnjs' %}{% capture pattern %}{{ u.base }}LIBRARY/VERSION/FILE{% endcapture %}
+          {% endcase %}
+          {% include code-block.html code=pattern label=u.label %}
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if provider.integration.size > 0 %}
+      <section aria-labelledby="integration">
+        <h2 id="integration">Integration</h2>
+        <ol>{% for step in provider.integration %}<li>{{ step }}</li>{% endfor %}</ol>
+        {% if provider.example %}
+        <h3>Example: {{ provider.example.title }}</h3>
+        {% include code-block.html code=provider.example.code label=provider.example.lang %}
+        {% else %}
+        <p class="muted">No verified command example is listed for this provider. Follow the vendor's integration documentation below.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <section aria-labelledby="links">
+        <h2 id="links">Official links</h2>
+        <ul class="link-list">
+          <li><span>Website</span> <a href="{{ provider.website }}" rel="noopener noreferrer" target="_blank">{{ provider.website }}<span class="sr-only"> (opens in a new tab)</span></a> {% include copy-button.html text=provider.website label="website link" %}</li>
+          {% if provider.docs_url %}<li><span>Documentation</span> <a href="{{ provider.docs_url }}" rel="noopener noreferrer" target="_blank">{{ provider.docs_url }}<span class="sr-only"> (opens in a new tab)</span></a> {% include copy-button.html text=provider.docs_url label="documentation link" %}</li>{% endif %}
+          {% if provider.integration_docs_url %}<li><span>Integration guide</span> <a href="{{ provider.integration_docs_url }}" rel="noopener noreferrer" target="_blank">{{ provider.integration_docs_url }}<span class="sr-only"> (opens in a new tab)</span></a> {% include copy-button.html text=provider.integration_docs_url label="integration guide link" %}</li>{% endif %}
+          {% if provider.api_url %}<li><span>API reference</span> <a href="{{ provider.api_url }}" rel="noopener noreferrer" target="_blank">{{ provider.api_url }}<span class="sr-only"> (opens in a new tab)</span></a> {% include copy-button.html text=provider.api_url label="API reference link" %}</li>{% endif %}
+          {% if provider.pricing_url %}<li><span>Pricing</span> <a href="{{ provider.pricing_url }}" rel="noopener noreferrer" target="_blank">{{ provider.pricing_url }}<span class="sr-only"> (opens in a new tab)</span></a> {% include copy-button.html text=provider.pricing_url label="pricing link" %}</li>{% endif %}
+        </ul>
+      </section>
+
+      <section aria-labelledby="faq">
+        <h2 id="faq">Frequently asked questions</h2>
+        {% for item in provider.faq %}
+        <h3>{{ item.q }}</h3>
+        <p>{{ item.a }}</p>
+        {% endfor %}
+      </section>
+
+      <section aria-labelledby="related">
+        <h2 id="related">Related providers</h2>
+        <ul class="plain-list">
+          {% for slug in provider.related %}
+            {% assign rel = site.data.providers | where: 'slug', slug | first %}
+            <li><a href="{{ '/providers/' | append: rel.slug | append: '/' | relative_url }}">{{ rel.name }}</a>: {{ rel.summary }}</li>
+          {% endfor %}
+        </ul>
+        {% capture cmp %}{{ provider.slug }}{% for slug in provider.related limit: 2 %},{{ slug }}{% endfor %}{% endcapture %}
+        <p><a href="{{ '/compare/' | relative_url }}?p={{ cmp }}">Compare {{ provider.name }} with related providers</a></p>
+      </section>
+    </div>
+  </div>
+</div>

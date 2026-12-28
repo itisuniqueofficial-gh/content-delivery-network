@@ -1,21 +1,33 @@
 ---
 layout: page
-title: CDN Status
-description: Local CDN registry status, deprecated assets, and version health overview.
+title: Registry status
+description: Status of the directory's provider data and the self-hosted library registry, including discontinued providers and deprecated assets.
 permalink: /status/
+breadcrumbs: []
 ---
+{% assign providers = site.data.providers %}
+{% assign discontinued = providers | where: 'status', 'discontinued' %}
 {% assign active = site.data.cdns | where: 'status', 'active' %}
 {% assign deprecated = site.data.cdns | where: 'status', 'deprecated' %}
 {% assign experimental = site.data.cdns | where: 'status', 'experimental' %}
-<div class="status-grid">
-  <div class="status-box"><strong>{{ site.data.cdns | size }}</strong><span>Total entries</span></div>
-  <div class="status-box"><strong>{{ active | size }}</strong><span>Active</span></div>
-  <div class="status-box"><strong>{{ deprecated | size }}</strong><span>Deprecated</span></div>
-  <div class="status-box"><strong>{{ experimental | size }}</strong><span>Experimental</span></div>
-</div>
-<h2>Deprecated Libraries</h2>
+<p class="muted">This page reports the state of the data in this repository. It is not a live uptime monitor. To test a URL, use <a href="{{ '/diagnostics/' | relative_url }}">diagnostics</a>.</p>
+<h2>Provider directory</h2>
+<dl class="kv">
+  <div><dt>Providers listed</dt><dd>{{ providers | size }}</dd></div>
+  <div><dt>Marked discontinued</dt><dd>{{ discontinued | size }}{% if discontinued.size > 0 %} ({% for p in discontinued %}<a href="{{ '/providers/' | append: p.slug | append: '/' | relative_url }}">{{ p.name }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}){% endif %}</dd></div>
+</dl>
+<h2>Self-hosted library</h2>
+<dl class="kv">
+  <div><dt>Total entries</dt><dd>{{ site.data.cdns | size }}</dd></div>
+  <div><dt>Active</dt><dd>{{ active | size }}</dd></div>
+  <div><dt>Deprecated</dt><dd>{{ deprecated | size }}</dd></div>
+  <div><dt>Experimental</dt><dd>{{ experimental | size }}</dd></div>
+</dl>
 {% if deprecated.size > 0 %}
-<ul>{% for cdn in deprecated %}<li><strong>{{ cdn.name }}</strong> {{ cdn.version }} - {{ cdn.fallback_note }}</li>{% endfor %}</ul>
-{% else %}<p>No deprecated local CDN entries are currently listed.</p>{% endif %}
-<h2>Reliability Policy</h2>
-<p>Old version folders must remain available. New releases should be added in a new version directory and validated before deployment.</p>
+<h3>Deprecated assets</h3>
+<ul>{% for cdn in deprecated %}<li><strong>{{ cdn.name }}</strong> {{ cdn.version }}: {{ cdn.fallback_note }}</li>{% endfor %}</ul>
+{% else %}
+<p>No deprecated assets are listed.</p>
+{% endif %}
+<h2>Version policy</h2>
+<p>Old version folders stay available. New releases go in a new version directory and pass validation before deployment.</p>

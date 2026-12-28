@@ -1,0 +1,22 @@
+- label: Providers
+  url: /providers/
+- label: Compare
+  url: /compare/
+- label: URL builder
+  url: /url-builder/
+- label: Diagnostics
+  url: /diagnostics/
+- label: Library
+  url: /library/
+- label: Registry status
+  url: /status/
+- label: Docs
+  url: /docs/
+- label: FAQ
+  url: /faq/
+- label: About
+  url: /about/
+- label: Contact
+  url: /contact/
+- label: Privacy
+  url: /privacy/

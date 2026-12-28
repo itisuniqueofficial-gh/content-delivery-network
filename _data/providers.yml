@@ -1,0 +1,1360 @@
+# CDN provider directory: the single source of truth for provider pages, the
+# directory, the comparison tool, and the URL builder.
+#
+# Rules (enforced by scripts/validate-providers.rb):
+# - Tri-state fields (http2, http3, ipv6, tls, free_tier, purge, image_optimization,
+#   api, account_specific) are true, false, or null. null means "not verified by this
+#   directory" and is shown to users as "Not verified". Never guess; use null.
+# - Do not invent prices, benchmarks, or limits. Link to the vendor's pricing page.
+# - Discontinued providers use status: discontinued and keep only historical notes.
+# - Facts are curated from public vendor documentation. Always confirm with the vendor
+#   before relying on them for a purchase or architecture decision.
+# - Add the matching file _providers/<slug>.md when adding an entry.
+
+- slug: cloudflare
+  name: Cloudflare CDN
+  website: https://www.cloudflare.com/application-services/products/cdn/
+  category: full-stack-cdn
+  status: operational
+  summary: Reverse-proxy CDN with a free plan, managed TLS, HTTP/3, an API, and an integrated security suite.
+  description: Cloudflare proxies a domain through its global network, caching static content and applying DDoS protection, WAF rules, and edge compute. Sites are onboarded by delegating DNS or by proxying individual records.
+  features: [Reverse-proxy caching, Free plan available, Cache rules and Tiered Cache, Purge by URL or tag, DDoS mitigation, WAF and rate limiting, Workers edge compute]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3, WebSockets]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Managed certificates are issued for proxied hostnames. Origin and custom certificates are also supported.
+  coverage: Global anycast network. The vendor publishes its current network map and location count.
+  cache: Rule-based caching with edge and browser TTL controls and Tiered Cache. Cache Reserve is a paid add-on.
+  purge: true
+  purge_note: Purge by URL, hostname, tag, prefix, or everything through the dashboard and API. Some purge types depend on plan.
+  image_optimization: true
+  image_optimization_note: Image resizing and format conversion are available. Some features depend on plan.
+  security: [DDoS mitigation, Web application firewall, Bot management (plan dependent), Rate limiting]
+  api: true
+  free_tier: true
+  free_tier_note: A free plan exists. Features and limits differ from paid plans.
+  pricing_model: Per-domain subscription plans (Free, Pro, Business, Enterprise) plus usage-based add-ons.
+  pricing_url: https://www.cloudflare.com/plans/
+  docs_url: https://developers.cloudflare.com/cache/
+  integration_docs_url: https://developers.cloudflare.com/fundamentals/manage-domains/add-site/
+  api_url: https://developers.cloudflare.com/api/
+  account_specific: true
+  account_host_hint: Your own domain, proxied through Cloudflare
+  integration:
+    - Add your domain to a Cloudflare account and review the DNS records.
+    - Switch your registrar's nameservers to the ones Cloudflare assigns.
+    - Proxy the records you want cached and set Cache Rules.
+    - Send Cache-Control headers from your origin and purge when content changes.
+  example:
+    title: Purge one URL with the API
+    lang: bash
+    code: |
+      curl -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" \
+        -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+        -H "Content-Type: application/json" \
+        --data '{"files":["https://example.com/assets/app.css"]}'
+  faq:
+    - q: Is Cloudflare CDN free?
+      a: Cloudflare offers a free plan. Features, limits, and terms differ from paid plans, so check the plans page before relying on it.
+    - q: Do I need to move my DNS to use it?
+      a: The standard setup delegates DNS to Cloudflare. Partial setups exist on some plans. See the integration documentation.
+  related: [cdnjs, fastly, cloudfront, bunny-cdn]
+
+- slug: cloudfront
+  name: Amazon CloudFront
+  website: https://aws.amazon.com/cloudfront/
+  category: full-stack-cdn
+  status: operational
+  summary: AWS CDN with deep S3 and AWS integration, HTTP/3, edge functions, and usage-based pricing.
+  description: CloudFront distributes content from S3, load balancers, or custom origins through AWS edge locations. It integrates with AWS WAF, Shield, Certificate Manager, Lambda@Edge, and CloudFront Functions.
+  features: [Origin Shield, Origin Access Control for S3, Signed URLs and cookies, CloudFront Functions, Lambda@Edge, Field-level encryption, Real-time logs]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3, WebSockets]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Free public certificates are available through AWS Certificate Manager for custom domains.
+  coverage: Global edge locations and regional edge caches. The vendor publishes the current list.
+  cache: Cache policies and origin request policies control cache keys and TTLs. Compression is configurable.
+  purge: true
+  purge_note: Invalidation requests by path. Invalidation pricing is documented by AWS.
+  image_optimization: false
+  image_optimization_note: No built-in image transformation. Use a separate service or an edge function.
+  security: [AWS WAF integration, AWS Shield, Signed URLs, Origin Access Control, Geo restriction]
+  api: true
+  free_tier: true
+  free_tier_note: AWS documents a free usage allowance for CloudFront. Confirm current limits on the pricing page.
+  pricing_model: Usage-based pricing by data transfer and requests, with optional add-ons.
+  pricing_url: https://aws.amazon.com/cloudfront/pricing/
+  docs_url: https://docs.aws.amazon.com/cloudfront/
+  integration_docs_url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/GettingStarted.SimpleDistribution.html
+  api_url: https://docs.aws.amazon.com/cloudfront/latest/APIReference/Welcome.html
+  account_specific: true
+  account_host_hint: A distribution domain such as d111111abcdef8.cloudfront.net, or your own domain
+  integration:
+    - Create a distribution and choose an origin such as an S3 bucket.
+    - Restrict the S3 bucket to the distribution with Origin Access Control.
+    - Attach an ACM certificate and an alternate domain name if you use your own domain.
+    - Point a CNAME or alias record at the distribution domain.
+  example:
+    title: Invalidate cached paths
+    lang: bash
+    code: |
+      aws cloudfront create-invalidation \
+        --distribution-id "$DISTRIBUTION_ID" \
+        --paths "/assets/*"
+  faq:
+    - q: Can CloudFront serve private S3 content?
+      a: Yes. Origin Access Control keeps the bucket private, and signed URLs or cookies restrict viewer access.
+    - q: How do I clear the cache?
+      a: Create an invalidation for the paths you changed, or publish new versioned file names so no invalidation is needed.
+  related: [google-cloud-cdn, azure-front-door, cloudflare, fastly]
+
+- slug: google-cloud-cdn
+  name: Google Cloud CDN
+  website: https://cloud.google.com/cdn
+  category: cloud-hosting-cdn
+  status: operational
+  summary: Google Cloud CDN caches content at Google edge locations through the external Application Load Balancer.
+  description: Cloud CDN is enabled on backend services or backend buckets behind Google Cloud's external Application Load Balancer. It supports Cloud Storage buckets, Compute Engine, and external origins.
+  features: [Backend bucket and backend service caching, Signed URLs and cookies, Cache invalidation, Negative caching, Cache modes, Custom cache keys]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: TLS terminates at the load balancer. Google-managed certificates are available.
+  coverage: Google's global edge network. The vendor publishes edge locations.
+  cache: Cache modes (cache static content, use origin headers, force cache all) with configurable TTLs and cache keys.
+  purge: true
+  purge_note: Invalidate by path pattern through the console, gcloud, or API.
+  image_optimization: false
+  security: [Signed URLs and cookies, Cloud Armor integration, Managed certificates]
+  api: true
+  free_tier: null
+  pricing_model: Usage-based pricing for cache egress, cache fill, cache lookups, and invalidations.
+  pricing_url: https://cloud.google.com/cdn/pricing
+  docs_url: https://cloud.google.com/cdn/docs
+  integration_docs_url: https://cloud.google.com/cdn/docs/setting-up-cdn-with-bucket
+  api_url: https://cloud.google.com/compute/docs/reference/rest/v1/backendBuckets
+  account_specific: true
+  account_host_hint: The external IP or domain of your load balancer
+  integration:
+    - Create a Cloud Storage bucket or backend service as the origin.
+    - Create a backend bucket or backend service with Cloud CDN enabled.
+    - Attach it to an external Application Load Balancer URL map.
+    - Point DNS at the load balancer address.
+  example:
+    title: Create a CDN-enabled backend bucket
+    lang: bash
+    code: |
+      gcloud compute backend-buckets create static-assets \
+        --gcs-bucket-name=BUCKET_NAME \
+        --enable-cdn
+  faq:
+    - q: Can I use Cloud CDN without a load balancer?
+      a: No. Cloud CDN works with the external Application Load Balancer, so a load balancer is part of the setup.
+  related: [cloudfront, azure-front-door, firebase-hosting]
+
+- slug: azure-front-door
+  name: Azure Front Door
+  website: https://azure.microsoft.com/products/frontdoor
+  category: cloud-hosting-cdn
+  status: operational
+  summary: Microsoft's global entry point combining CDN caching, routing, and WAF for web applications.
+  description: Azure Front Door routes and accelerates web traffic through Microsoft's edge network. The Standard and Premium tiers combine content delivery with load balancing and web application firewall options.
+  features: [Global HTTP load balancing, Caching and compression, Rules engine, WAF (tier dependent), Managed certificates, Private Link origins (Premium)]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  tls_note: Managed certificates are available for custom domains.
+  coverage: Microsoft's global edge network. The vendor publishes current edge locations.
+  cache: Route-level caching with query string behavior and compression settings.
+  purge: true
+  purge_note: Purge content by path from the portal, CLI, or API.
+  image_optimization: false
+  security: [Web application firewall, DDoS protection integration, Managed TLS, Private Link (Premium)]
+  api: true
+  free_tier: null
+  pricing_model: Tiered base fee plus usage-based charges for requests and data transfer.
+  pricing_url: https://azure.microsoft.com/pricing/details/frontdoor/
+  docs_url: https://learn.microsoft.com/azure/frontdoor/
+  integration_docs_url: https://learn.microsoft.com/azure/frontdoor/create-front-door-portal
+  api_url: https://learn.microsoft.com/rest/api/frontdoor/
+  account_specific: true
+  account_host_hint: An endpoint such as contoso.z01.azurefd.net, or your own domain
+  integration:
+    - Create a Front Door profile in the Standard or Premium tier.
+    - Add an origin group that points at your storage account or web app.
+    - Create a route with caching enabled.
+    - Add a custom domain and validate it, or use the generated endpoint hostname.
+  example:
+    title: Purge cached paths with the Azure CLI
+    lang: bash
+    code: |
+      az afd endpoint purge \
+        --resource-group "$RESOURCE_GROUP" \
+        --profile-name "$PROFILE" \
+        --endpoint-name "$ENDPOINT" \
+        --domains www.example.com \
+        --content-paths "/assets/*"
+  faq:
+    - q: Is Azure Front Door the same as Azure CDN?
+      a: They are separate Azure products. Microsoft documents the differences and migration guidance in its Azure documentation.
+  related: [cloudfront, google-cloud-cdn, cloudflare]
+
+- slug: fastly
+  name: Fastly
+  website: https://www.fastly.com/products/cdn
+  category: full-stack-cdn
+  status: operational
+  summary: Programmable edge cloud with instant purge, VCL and Compute edge code, HTTP/3, and real-time logging.
+  description: Fastly caches and accelerates web content and APIs and exposes programmable behavior through VCL and the Compute platform. It is known for fast purging and detailed real-time logging.
+  features: [Instant purge, Surrogate keys, VCL configuration, Compute edge platform, Real-time log streaming, Image Optimizer add-on, Shielding]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3, WebSockets]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Managed TLS options are available. Some options depend on plan.
+  coverage: Global points of presence. The vendor publishes its network map.
+  cache: Fully configurable caching with VCL, surrogate keys, origin shielding, and request collapsing.
+  purge: true
+  purge_note: Purge by URL, surrogate key, or everything through the API.
+  image_optimization: true
+  image_optimization_note: Image Optimizer is a separate product.
+  security: [DDoS protection, Next-Gen WAF (separate product), Bot management (separate product), TLS options]
+  api: true
+  free_tier: null
+  pricing_model: Usage-based and committed plans. See the vendor pricing page for current options.
+  pricing_url: https://www.fastly.com/pricing
+  docs_url: https://www.fastly.com/documentation/
+  integration_docs_url: https://www.fastly.com/documentation/guides/getting-started/
+  api_url: https://www.fastly.com/documentation/reference/api/
+  account_specific: true
+  account_host_hint: Your own domain, or a domain assigned to your service
+  integration:
+    - Create a service and add your domain and origin host.
+    - Review the generated configuration and activate a version.
+    - Point DNS for your domain at Fastly.
+    - Use surrogate keys to purge related objects together.
+  example:
+    title: Purge a whole service
+    lang: bash
+    code: |
+      curl -X POST "https://api.fastly.com/service/$SERVICE_ID/purge_all" \
+        -H "Fastly-Key: $FASTLY_API_TOKEN"
+  faq:
+    - q: What are surrogate keys?
+      a: Surrogate keys are tags attached to cached responses. You can purge every object that carries a tag in one request.
+  related: [cloudflare, akamai, cloudfront, jsdelivr]
+
+- slug: akamai
+  name: Akamai
+  website: https://www.akamai.com/solutions/content-delivery-network
+  category: full-stack-cdn
+  status: operational
+  summary: Enterprise CDN and edge security platform with a very large global network and contract-based pricing.
+  description: Akamai delivers web and media content and secures applications through a large distributed edge network. It is sold mainly through enterprise contracts, with APIs and a CLI for configuration and purging.
+  features: [Property Manager configuration, Fast Purge, Image and Video Manager, EdgeWorkers, DDoS and application security, Media delivery]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  coverage: One of the largest global edge networks. The vendor publishes current figures.
+  cache: Property-level caching rules with TTLs, prefetching, and tiered distribution.
+  purge: true
+  purge_note: Fast Purge by URL, cache tag, or CP code.
+  image_optimization: true
+  image_optimization_note: Image and Video Manager is a separate product.
+  security: [DDoS protection, App and API Protector, Bot Manager, Edge DNS]
+  api: true
+  free_tier: null
+  pricing_model: Contract-based. Contact the vendor for pricing.
+  pricing_url: https://www.akamai.com/
+  docs_url: https://techdocs.akamai.com/
+  integration_docs_url: https://techdocs.akamai.com/property-mgr/docs
+  api_url: https://techdocs.akamai.com/home/page/products-tools-a-z
+  account_specific: true
+  account_host_hint: A hostname delivered through your Akamai property
+  integration:
+    - Create or edit a property in Property Manager and add your hostname.
+    - Configure caching behaviors and origin settings.
+    - Activate the property on staging, test it, then activate on production.
+    - Switch your DNS CNAME to the edge hostname Akamai provides.
+  example:
+    title: Invalidate a URL with the Akamai CLI
+    lang: bash
+    code: |
+      akamai purge invalidate https://www.example.com/assets/app.js
+  faq:
+    - q: Does Akamai have self-service pricing?
+      a: Akamai sells mainly through contracts. Check with the vendor for current purchase options.
+  related: [fastly, cloudflare, imperva-cdn]
+
+- slug: bunny-cdn
+  name: Bunny CDN
+  website: https://bunny.net/cdn/
+  category: static-asset-cdn
+  status: operational
+  summary: Pay-as-you-go CDN with pull zones, edge storage, an API, HTTP/3, and optional image optimization.
+  description: Bunny CDN delivers content through pull zones that fetch from an origin, or from Bunny Storage zones. Billing is usage-based and the control panel and API cover purging, rules, and optimization.
+  features: [Pull zones, Storage zones, Edge rules, Perma-Cache, Origin Shield, Bunny Optimizer, Token authentication]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Free certificates are available for custom hostnames.
+  coverage: Global points of presence. The vendor publishes the network list.
+  cache: Per-zone cache expiration, query string handling, and a Perma-Cache storage option.
+  purge: true
+  purge_note: Purge a URL or an entire pull zone through the panel or API.
+  image_optimization: true
+  image_optimization_note: Bunny Optimizer is a paid add-on.
+  security: [Token authentication, Hotlink protection, Geo-blocking, DDoS protection]
+  api: true
+  free_tier: false
+  free_tier_note: A free trial is offered. There is no permanent free plan.
+  pricing_model: Pay-as-you-go by data transfer, priced per region, with a minimum monthly charge.
+  pricing_url: https://bunny.net/pricing/cdn/
+  docs_url: https://docs.bunny.net/
+  integration_docs_url: https://docs.bunny.net/docs/cdn
+  api_url: https://docs.bunny.net/reference/bunnynet-api-overview
+  account_specific: true
+  account_host_hint: A pull zone hostname such as my-zone.b-cdn.net, or your own domain
+  integration:
+    - Create a pull zone and enter your origin URL.
+    - Use the generated b-cdn.net hostname, or add a custom hostname and certificate.
+    - Replace asset URLs in your site with the pull zone hostname.
+    - Purge the pull zone when you change files without renaming them.
+  example:
+    title: Purge a pull zone
+    lang: bash
+    code: |
+      curl --request POST \
+        --url "https://api.bunny.net/pullzone/$PULL_ZONE_ID/purgeCache" \
+        --header "AccessKey: $BUNNY_API_KEY"
+  faq:
+    - q: Does Bunny CDN have a free plan?
+      a: Bunny offers a trial. It does not list a permanent free plan, so plan for usage-based billing.
+  related: [keycdn, cdn77, cloudflare, statically]
+
+- slug: keycdn
+  name: KeyCDN
+  website: https://www.keycdn.com/
+  category: static-asset-cdn
+  status: operational
+  summary: Pay-as-you-go pull and push CDN with HTTP/3, a REST API, and straightforward zone configuration.
+  description: KeyCDN serves static content through pull and push zones. It supports custom domains, free managed certificates, and a REST API for zone management and purging.
+  features: [Pull zones, Push zones, Image processing, Zone alias and custom domains, Secure token, Real-time logs]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Free managed certificates are available for custom domains.
+  coverage: Global points of presence. The vendor publishes its network map.
+  cache: Per-zone cache expiration, query string, and cookie handling.
+  purge: true
+  purge_note: Purge by URL, tag, or entire zone through the dashboard and API.
+  image_optimization: true
+  image_optimization_note: Image processing is available as a zone feature.
+  security: [Secure token, Hotlink protection, Geo-blocking]
+  api: true
+  free_tier: false
+  free_tier_note: A free trial is offered. There is no permanent free plan.
+  pricing_model: Pay-as-you-go by data transfer, priced per region.
+  pricing_url: https://www.keycdn.com/pricing
+  docs_url: https://www.keycdn.com/support
+  integration_docs_url: https://www.keycdn.com/support/create-a-pull-zone
+  api_url: https://www.keycdn.com/api
+  account_specific: true
+  account_host_hint: A zone URL such as example-1a2b.kxcdn.com, or your own domain
+  integration:
+    - Create a pull zone and set your origin URL.
+    - Use the zone URL, or create a zone alias on your own domain.
+    - Update asset URLs in your pages to use the zone host.
+    - Purge the zone or specific URLs when content changes.
+  example:
+    title: Purge a zone with the API
+    lang: bash
+    code: |
+      curl -u "$KEYCDN_API_KEY:" -X DELETE \
+        "https://api.keycdn.com/zones/purge/$ZONE_ID.json"
+  faq:
+    - q: What is the difference between a pull zone and a push zone?
+      a: A pull zone fetches files from your origin on demand. A push zone stores files you upload to KeyCDN.
+  related: [bunny-cdn, cdn77, quic-cloud]
+
+- slug: cdn77
+  name: CDN77
+  website: https://www.cdn77.com/
+  category: full-stack-cdn
+  status: operational
+  summary: Commercial CDN for web, video, and downloads with HTTP/3, an API, and usage-based or committed plans.
+  description: CDN77 delivers websites, software downloads, and video through its own network. Resources are configured in a client panel and through an API.
+  features: [Pull resources, Object storage, Video streaming delivery, Origin shield, Token-based access, Real-time statistics]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  coverage: Global points of presence. The vendor publishes its network list.
+  cache: Per-resource cache expiration, query string handling, and origin shield.
+  purge: true
+  purge_note: Purge by URL or entire resource through the panel and API.
+  image_optimization: null
+  security: [Token authentication, Hotlink protection, DDoS protection, Geo-blocking]
+  api: true
+  free_tier: false
+  free_tier_note: A free trial is offered. There is no permanent free plan.
+  pricing_model: Usage-based and committed plans. See the vendor pricing page.
+  pricing_url: https://www.cdn77.com/pricing
+  docs_url: https://client.cdn77.com/support/knowledgebase
+  integration_docs_url: https://client.cdn77.com/support/knowledgebase
+  account_specific: true
+  account_host_hint: A resource hostname from your CDN77 panel, or your own domain
+  integration:
+    - Create a CDN resource in the client panel and enter your origin.
+    - Use the assigned hostname, or attach a custom domain and certificate.
+    - Update asset URLs to the CDN hostname.
+    - Purge cached files from the panel or API after changes.
+  faq:
+    - q: Can CDN77 serve video?
+      a: Yes. CDN77 documents video streaming delivery alongside web content. See the knowledge base for supported formats.
+  related: [bunny-cdn, gcore, keycdn]
+
+- slug: gcore
+  name: Gcore CDN
+  website: https://gcore.com/cdn
+  category: full-stack-cdn
+  status: operational
+  summary: CDN from Gcore with a free plan, HTTP/3, image and video features, and a documented REST API.
+  description: Gcore CDN delivers websites, downloads, and video from a global network, managed through a control panel and an API. It is offered with other Gcore products such as edge security and cloud services.
+  features: [Resource-based configuration, Origin shielding, Image stack (separate feature), Video streaming, Rules and rewrites, Real-time statistics]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: Free managed certificates are available for custom domains.
+  coverage: Global points of presence. The vendor publishes its network list.
+  cache: Per-resource caching with configurable TTLs, query string handling, and origin shielding.
+  purge: true
+  purge_note: Purge by URL or all content through the panel and API.
+  image_optimization: true
+  image_optimization_note: Image optimization is a separate feature. Confirm plan availability.
+  security: [DDoS protection, Token authentication, Geo-blocking, WAF (separate product)]
+  api: true
+  free_tier: true
+  free_tier_note: The vendor lists a free CDN plan. Confirm current limits on the pricing page.
+  pricing_model: Free plan plus usage-based and committed plans.
+  pricing_url: https://gcore.com/pricing/cdn
+  docs_url: https://gcore.com/docs/cdn
+  integration_docs_url: https://gcore.com/docs/cdn
+  api_url: https://api.gcore.com/docs/cdn
+  account_specific: true
+  account_host_hint: A CDN resource hostname from your Gcore account, or your own domain
+  integration:
+    - Create a CDN resource and set your origin.
+    - Add a custom CNAME and certificate, or use the provided hostname.
+    - Point your asset URLs or DNS at the CDN hostname.
+    - Purge paths after deploys.
+  example:
+    title: Purge a path with the API
+    lang: bash
+    code: |
+      curl -X POST "https://api.gcore.com/cdn/resources/$RESOURCE_ID/purge" \
+        -H "Authorization: APIKey $GCORE_API_KEY" \
+        -H "Content-Type: application/json" \
+        --data '{"urls":["/assets/app.css"]}'
+  faq:
+    - q: Does Gcore offer a free CDN plan?
+      a: The vendor lists a free plan. Limits can change, so check the pricing page.
+  related: [cdn77, bunny-cdn, cloudflare]
+
+- slug: quic-cloud
+  name: QUIC.cloud CDN
+  website: https://www.quic.cloud/
+  category: static-asset-cdn
+  status: operational
+  summary: CDN and optimization services from the LiteSpeed team, integrated with the LiteSpeed Cache WordPress plugin.
+  description: QUIC.cloud provides CDN delivery along with image optimization, page optimization, and other services. It is most often used with WordPress through the LiteSpeed Cache plugin, and it also works as a general CDN.
+  features: [Static file CDN, Dynamic page cache for LiteSpeed sites, Image optimization service, Page optimization services, Plugin integration]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: null
+  tls: true
+  coverage: Global network of points of presence. The vendor publishes its list.
+  cache: Static content caching. Dynamic page caching requires a compatible LiteSpeed setup.
+  purge: true
+  purge_note: Purge from the QUIC.cloud dashboard or through the LiteSpeed Cache plugin.
+  image_optimization: true
+  image_optimization_note: Image optimization is a service with usage quotas.
+  security: [DDoS protection options, Managed TLS]
+  api: null
+  free_tier: true
+  free_tier_note: A monthly free quota exists for some services. Confirm current quotas on the vendor site.
+  pricing_model: Usage-based service credits with a free monthly quota for some services.
+  pricing_url: https://www.quic.cloud/
+  docs_url: https://docs.quic.cloud/
+  integration_docs_url: https://docs.quic.cloud/
+  account_specific: true
+  account_host_hint: Your own domain, linked to QUIC.cloud
+  integration:
+    - Create a QUIC.cloud account and add your domain.
+    - For WordPress, install the LiteSpeed Cache plugin and link the site to QUIC.cloud.
+    - Enable the CDN in the plugin or dashboard and follow the DNS instructions.
+  example:
+    title: Install the LiteSpeed Cache plugin with WP-CLI
+    lang: bash
+    code: |
+      wp plugin install litespeed-cache --activate
+  faq:
+    - q: Do I need WordPress?
+      a: WordPress is the best-supported path. Check the vendor documentation for other setups.
+  related: [keycdn, bunny-cdn, cloudflare]
+
+- slug: jsdelivr
+  name: jsDelivr
+  website: https://www.jsdelivr.com/
+  category: open-source-library-cdn
+  status: operational
+  summary: Free public CDN for npm packages, GitHub repositories, and WordPress plugins and themes.
+  description: jsDelivr serves files from npm, GitHub, and WordPress.org by version through predictable URLs. It supports version ranges, file minification, and on-the-fly ES module conversion.
+  features: [npm and GitHub delivery, Version ranges and aliases, Automatic minification, ES module conversion (+esm), Combined file URLs, Public data API, Purge API]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  tls_note: All traffic is served over HTTPS.
+  coverage: Multi-CDN delivery across several commercial networks. See the vendor's network page.
+  cache: Immutable for pinned versions. Version ranges and branches are cached for shorter periods.
+  purge: true
+  purge_note: A purge API exists for mutable references such as branches and version ranges.
+  image_optimization: false
+  security: [HTTPS only, SRI hashes available]
+  api: true
+  free_tier: true
+  free_tier_note: Free for open-source use. Review the vendor's terms for production use.
+  pricing_model: Free public service.
+  pricing_url: https://www.jsdelivr.com/
+  docs_url: https://www.jsdelivr.com/documentation
+  integration_docs_url: https://www.jsdelivr.com/documentation
+  api_url: https://www.jsdelivr.com/docs/data.jsdelivr.com
+  account_specific: false
+  url_builder:
+    - { kind: npm, base: "https://cdn.jsdelivr.net/npm/", label: npm package }
+    - { kind: gh, base: "https://cdn.jsdelivr.net/gh/", label: GitHub repository }
+  integration:
+    - Find the package on npm or the repository on GitHub.
+    - Build a URL in the form /npm/package@version/file or /gh/user/repo@tag/file.
+    - Pin an exact version in production and add an SRI hash.
+    - Use the +esm suffix for an ES module build of an npm package.
+  example:
+    title: Load a pinned npm file
+    lang: html
+    code: |
+      <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+  faq:
+    - q: Should I use a version range or an exact version?
+      a: Use an exact version in production. Ranges and branch names can change content and are cached for shorter periods.
+    - q: Can I use it for private packages?
+      a: No. jsDelivr serves public npm packages and public GitHub repositories.
+  related: [cdnjs, unpkg, esm-sh, statically]
+
+- slug: cdnjs
+  name: cdnjs
+  website: https://cdnjs.com/
+  category: open-source-library-cdn
+  status: operational
+  summary: Free CDN for a curated set of open-source web libraries, run with Cloudflare's network.
+  description: cdnjs hosts a curated catalogue of popular JavaScript and CSS libraries under versioned URLs. A public API lists libraries, versions, files, and SRI hashes.
+  features: [Curated library catalogue, Versioned immutable URLs, SRI hashes, Public API, Open-source submission process]
+  protocols: [HTTP/1.1, HTTP/2, HTTP/3]
+  http2: true
+  http3: true
+  ipv6: true
+  tls: true
+  coverage: Served on Cloudflare's global network.
+  cache: Versioned files are cached long-term.
+  purge: null
+  image_optimization: false
+  security: [HTTPS only, SRI hashes available]
+  api: true
+  free_tier: true
+  free_tier_note: Free public service.
+  pricing_model: Free public service.
+  pricing_url: https://cdnjs.com/about
+  docs_url: https://cdnjs.com/about
+  integration_docs_url: https://cdnjs.com/libraries
+  api_url: https://cdnjs.com/api
+  account_specific: false
+  url_builder:
+    - { kind: cdnjs, base: "https://cdnjs.cloudflare.com/ajax/libs/", label: Library }
+  integration:
+    - Search the catalogue for the library and version.
+    - Copy the file URL or the tag with its SRI hash.
+    - Add the tag to your page with crossorigin="anonymous" when using SRI.
+  example:
+    title: Load a library
+    lang: html
+    code: |
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+              crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  faq:
+    - q: Can I request a library that is not listed?
+      a: The project accepts submissions for open-source libraries. See the vendor's about page for requirements.
+  related: [jsdelivr, unpkg, cloudflare]
+
+- slug: unpkg
+  name: unpkg
+  website: https://unpkg.com/
+  category: developer-asset-delivery
+  status: operational
+  summary: Free CDN that serves any file from any published npm package by version.
+  description: unpkg serves files from the npm registry through simple URLs. It resolves version ranges and tags and can list package contents.
+  features: [Any file from any npm package, Version ranges and tags, Directory listing, Metadata query]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Not verified. See the vendor site.
+  cache: Pinned versions are cached long-term. Tags and ranges are cached for shorter periods.
+  purge: null
+  image_optimization: false
+  security: [HTTPS only]
+  api: null
+  free_tier: true
+  free_tier_note: Free public service. This directory found no published service level.
+  pricing_model: Free public service.
+  pricing_url: https://unpkg.com/
+  docs_url: https://unpkg.com/
+  integration_docs_url: https://unpkg.com/
+  account_specific: false
+  url_builder:
+    - { kind: npm, base: "https://unpkg.com/", label: npm package }
+  integration:
+    - Pick the npm package and an exact version.
+    - Build a URL in the form /package@version/path/to/file.
+    - Add the URL to a script or link tag, preferably with SRI.
+  example:
+    title: Load a pinned UMD build
+    lang: html
+    code: |
+      <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  faq:
+    - q: Is unpkg suitable for production?
+      a: Pin exact versions and weigh the lack of a published service level before using it for critical assets.
+  related: [jsdelivr, esm-sh, cdnjs]
+
+- slug: esm-sh
+  name: esm.sh
+  website: https://esm.sh/
+  category: developer-asset-delivery
+  status: operational
+  summary: Modern CDN that serves npm, JSR, and GitHub packages as ES modules, with no build step.
+  description: esm.sh converts packages to browser-ready ES modules on demand. It supports npm, JSR, and GitHub sources, dependency overrides, and import maps. The project is open source and can be self-hosted.
+  features: [ES module conversion, npm, JSR and GitHub sources, Dependency pinning with ?deps, Import map friendly, TypeScript, Vue, and Svelte transforms, Self-hostable]
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Not verified. See the vendor site.
+  cache: Not verified. Pin exact versions for stable results.
+  purge: null
+  image_optimization: false
+  security: [HTTPS only]
+  api: null
+  free_tier: true
+  free_tier_note: Free public service.
+  pricing_model: Free public service. The source is open for self-hosting.
+  pricing_url: https://esm.sh/
+  docs_url: https://github.com/esm-dev/esm.sh
+  integration_docs_url: https://esm.sh/
+  account_specific: false
+  url_builder:
+    - { kind: npm, base: "https://esm.sh/", label: npm package }
+    - { kind: gh, base: "https://esm.sh/gh/", label: GitHub repository }
+  integration:
+    - Import a package by URL in a module script, or define an import map.
+    - Pin an exact version for repeatable builds.
+    - Use ?deps to align shared dependency versions.
+  example:
+    title: Import map with a pinned version
+    lang: html
+    code: |
+      <script type="importmap">
+      { "imports": { "react": "https://esm.sh/react@19.2.0" } }
+      </script>
+      <script type="module">
+        import React from "react";
+      </script>
+  faq:
+    - q: Can I run my own instance?
+      a: Yes. The project is open source. See its repository for setup.
+  related: [jsdelivr, unpkg, cdnjs]
+
+- slug: statically
+  name: Statically
+  website: https://statically.io/
+  category: developer-asset-delivery
+  status: operational
+  summary: Free CDN for files in GitHub, GitLab, Bitbucket, and Gist repositories and for npm packages.
+  description: Statically serves files from Git hosting providers and npm through short URLs. Its homepage states it is powered by bunny.net and Cloudflare. The operator has disabled its image endpoint.
+  features: [GitHub, GitLab, Bitbucket, and Gist delivery, npm delivery, Tag and commit pinning]
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: The vendor states delivery is powered by bunny.net and Cloudflare.
+  cache: Not verified. Pin tags or commits for stable results.
+  purge: null
+  image_optimization: false
+  image_optimization_note: The vendor states the image endpoint is disabled because of abuse and high traffic.
+  security: [HTTPS only]
+  api: null
+  free_tier: true
+  free_tier_note: Free public service. The vendor asks users to use it responsibly.
+  pricing_model: Free public service.
+  pricing_url: https://statically.io/
+  docs_url: https://statically.io/
+  integration_docs_url: https://statically.io/
+  account_specific: false
+  url_builder:
+    - { kind: gh, base: "https://cdn.statically.io/gh/", label: GitHub repository }
+    - { kind: npm, base: "https://cdn.statically.io/npm/", label: npm package }
+  integration:
+    - Push the file to a public repository and tag a release.
+    - Build a URL in the form /gh/user/repo@tag/path/to/file.
+    - Use the tag or commit, not a branch, for stable production URLs.
+  example:
+    title: Load a file from a tagged GitHub release
+    lang: html
+    code: |
+      <script src="https://cdn.statically.io/gh/user/repo@v1.0.0/dist/app.js"></script>
+  faq:
+    - q: Does Statically still offer image optimization?
+      a: The vendor's homepage says the image endpoint is disabled. Do not plan around it.
+  related: [jsdelivr, unpkg, bunny-cdn]
+
+- slug: netlify
+  name: Netlify
+  website: https://www.netlify.com/
+  category: edge-platform
+  status: operational
+  summary: Web deployment platform that serves sites and assets from a global edge network, with a free plan and an Image CDN.
+  description: Netlify builds and deploys static sites and serverless functions and serves them through its CDN. Deploys are atomic, and cache headers and redirects are configured in the repository.
+  features: [Atomic deploys, Deploy previews, Headers and redirects files, Image CDN, Edge Functions, Automatic HTTPS]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  tls_note: Automatic certificates are provisioned for custom domains.
+  coverage: Global edge network. See the vendor documentation.
+  cache: Configurable Cache-Control and Netlify-specific cache headers.
+  purge: true
+  purge_note: Each deploy invalidates the cache. Targeted purge options are documented by the vendor.
+  image_optimization: true
+  image_optimization_note: The Netlify Image CDN transforms images on request.
+  security: [Automatic HTTPS, Password protection (plan dependent), Deploy permissions]
+  api: true
+  free_tier: true
+  free_tier_note: A free plan exists. Review current limits and the credit model on the pricing page.
+  pricing_model: Plan-based with usage limits. See the vendor pricing page.
+  pricing_url: https://www.netlify.com/pricing/
+  docs_url: https://docs.netlify.com/
+  integration_docs_url: https://docs.netlify.com/
+  api_url: https://docs.netlify.com/api-and-cli-guides/api-guides/get-started-with-api/
+  account_specific: true
+  account_host_hint: A site domain such as my-site.netlify.app, or your own domain
+  integration:
+    - Connect a Git repository or deploy a folder from the CLI.
+    - Set the build command and publish directory.
+    - Add headers for caching in netlify.toml or a _headers file.
+    - Add a custom domain if needed.
+  example:
+    title: Cache static assets for a year
+    lang: toml
+    code: |
+      [[headers]]
+        for = "/assets/*"
+        [headers.values]
+          Cache-Control = "public, max-age=31536000, immutable"
+  faq:
+    - q: Is Netlify a general-purpose CDN?
+      a: Netlify is a deployment platform. Its hosting runs on a CDN, but it is not a CDN for arbitrary origins.
+  related: [vercel, github-pages, firebase-hosting]
+
+- slug: vercel
+  name: Vercel
+  website: https://vercel.com/
+  category: edge-platform
+  status: operational
+  summary: Frontend cloud that serves deployments from a global edge network, with image optimization and a free Hobby plan.
+  description: Vercel deploys frameworks and static sites and serves them through its edge network. It adds image optimization, caching controls, and edge and serverless functions.
+  features: [Git-based deployments, Preview deployments, Image Optimization, Cache-Control and headers configuration, Edge and serverless functions, Automatic HTTPS]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  tls_note: Automatic certificates are provisioned for domains.
+  coverage: Global edge network. See the vendor documentation.
+  cache: CDN caching controlled by Cache-Control headers and framework settings.
+  purge: true
+  purge_note: Cache invalidation and revalidation options are documented by the vendor.
+  image_optimization: true
+  image_optimization_note: Image Optimization is a platform feature with usage limits.
+  security: [Automatic HTTPS, Deployment protection, Firewall (plan dependent)]
+  api: true
+  free_tier: true
+  free_tier_note: A Hobby plan exists. The vendor restricts it to non-commercial use.
+  pricing_model: Plan-based with usage allowances and overage pricing.
+  pricing_url: https://vercel.com/pricing
+  docs_url: https://vercel.com/docs
+  integration_docs_url: https://vercel.com/docs
+  api_url: https://vercel.com/docs/rest-api
+  account_specific: true
+  account_host_hint: A deployment domain such as my-app.vercel.app, or your own domain
+  integration:
+    - Import a Git repository or deploy with the Vercel CLI.
+    - Choose the framework preset and output directory.
+    - Add cache headers in vercel.json or in your framework configuration.
+    - Add a custom domain if needed.
+  example:
+    title: Cache static assets for a year
+    lang: json
+    code: |
+      {
+        "headers": [
+          {
+            "source": "/assets/(.*)",
+            "headers": [
+              { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+            ]
+          }
+        ]
+      }
+  faq:
+    - q: Can I use the Hobby plan for a business site?
+      a: The vendor restricts the Hobby plan to non-commercial, personal use. Check the current terms.
+  related: [netlify, firebase-hosting, github-pages]
+
+- slug: github-pages
+  name: GitHub Pages
+  website: https://pages.github.com/
+  category: cloud-hosting-cdn
+  status: operational
+  summary: Free static site hosting from a GitHub repository, with automatic HTTPS and documented usage limits.
+  description: GitHub Pages publishes static files from a repository branch or a GitHub Actions workflow. It is a hosting product, not a configurable CDN, and offers no cache purge controls.
+  features: [Static site hosting, Custom domains, Automatic HTTPS, Jekyll support, GitHub Actions deployment]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  tls_note: HTTPS is available for github.io and verified custom domains.
+  coverage: Served from a CDN. GitHub does not publish a location list for Pages.
+  cache: Cache headers are set by GitHub and are not configurable.
+  purge: false
+  purge_note: There is no user-facing cache purge.
+  image_optimization: false
+  security: [Automatic HTTPS, Domain verification]
+  api: true
+  free_tier: true
+  free_tier_note: Free for public repositories. Private repositories need a paid GitHub plan. Usage limits apply.
+  pricing_model: Included with GitHub plans. Soft limits apply to size and bandwidth.
+  pricing_url: https://docs.github.com/pages/getting-started-with-github-pages/github-pages-limits
+  docs_url: https://docs.github.com/pages
+  integration_docs_url: https://docs.github.com/pages/getting-started-with-github-pages/creating-a-github-pages-site
+  api_url: https://docs.github.com/rest/pages/pages
+  account_specific: true
+  account_host_hint: A host such as username.github.io, or your own domain
+  integration:
+    - Enable Pages in the repository settings and pick a branch or Actions source.
+    - Add a CNAME file or set a custom domain for your own hostname.
+    - Wait for the HTTPS certificate to be issued, then enforce HTTPS.
+  example:
+    title: Reference an asset on a project site
+    lang: html
+    code: |
+      <link rel="stylesheet" href="https://USERNAME.github.io/REPOSITORY/assets/site.css">
+  faq:
+    - q: Can I use GitHub Pages as a general CDN?
+      a: GitHub's usage limits and terms apply, and Pages has no cache controls. Use a dedicated CDN for heavy or commercial traffic.
+  related: [netlify, vercel, firebase-hosting, jsdelivr]
+
+- slug: firebase-hosting
+  name: Firebase Hosting
+  website: https://firebase.google.com/products/hosting
+  category: cloud-hosting-cdn
+  status: operational
+  summary: Google's static and dynamic content hosting backed by a global CDN, with automatic TLS and a free Spark plan.
+  description: Firebase Hosting serves static files and can route requests to Cloud Functions or Cloud Run. Content is cached on a CDN and deployed with the Firebase CLI.
+  features: [Global CDN delivery, Automatic TLS, Preview channels, Rewrites to Cloud Functions or Cloud Run, Custom headers, Rollbacks]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  tls_note: Certificates are provisioned automatically for custom domains.
+  coverage: Global CDN. See the vendor documentation.
+  cache: Static content is cached on the CDN. Headers in firebase.json control caching.
+  purge: null
+  image_optimization: false
+  security: [Automatic TLS, Preview channel access control]
+  api: true
+  free_tier: true
+  free_tier_note: The Spark plan has free allowances for storage and transfer. Confirm current limits.
+  pricing_model: Free Spark plan with allowances, and pay-as-you-go on the Blaze plan.
+  pricing_url: https://firebase.google.com/pricing
+  docs_url: https://firebase.google.com/docs/hosting
+  integration_docs_url: https://firebase.google.com/docs/hosting/quickstart
+  api_url: https://firebase.google.com/docs/hosting/api-deploy
+  account_specific: true
+  account_host_hint: A host such as project-id.web.app, or your own domain
+  integration:
+    - Install the Firebase CLI and run firebase init hosting.
+    - Set the public directory and add caching headers in firebase.json.
+    - Run firebase deploy --only hosting.
+    - Add a custom domain in the Firebase console if needed.
+  example:
+    title: Cache scripts and styles for a year
+    lang: json
+    code: |
+      {
+        "hosting": {
+          "public": "dist",
+          "headers": [
+            {
+              "source": "**/*.@(js|css)",
+              "headers": [
+                { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+              ]
+            }
+          ]
+        }
+      }
+  faq:
+    - q: How do I update cached files?
+      a: Deploy a new release or use versioned file names. The vendor documents how Hosting caches content and when it refreshes.
+  related: [google-cloud-cdn, netlify, vercel]
+
+- slug: supabase-storage
+  name: Supabase Storage
+  website: https://supabase.com/storage
+  category: cloud-hosting-cdn
+  status: operational
+  summary: Object storage with public bucket URLs, a documented CDN layer, and image transformations on paid plans.
+  description: Supabase Storage stores files in buckets and serves public files over HTTPS. The vendor documents CDN caching for storage objects and image transformations on eligible plans.
+  features: [Public and private buckets, Row-level access policies, CDN caching of objects, Image transformations (paid plans), Signed URLs, Resumable uploads]
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Not verified. See the vendor documentation on CDN behavior.
+  cache: The vendor documents CDN caching and cache-control behavior for storage objects.
+  purge: null
+  image_optimization: true
+  image_optimization_note: Image transformations are documented as a plan-dependent feature.
+  security: [Row-level access policies, Signed URLs, Private buckets]
+  api: true
+  free_tier: true
+  free_tier_note: A free plan exists with storage and transfer limits. Confirm current limits.
+  pricing_model: Plan-based with usage allowances and overage pricing.
+  pricing_url: https://supabase.com/pricing
+  docs_url: https://supabase.com/docs/guides/storage
+  integration_docs_url: https://supabase.com/docs/guides/storage/cdn/fundamentals
+  api_url: https://supabase.com/docs/reference/javascript/storage-from-getpublicurl
+  account_specific: true
+  account_host_hint: Your project URL, in the form PROJECT_REF.supabase.co
+  integration:
+    - Create a bucket and mark it public if its files should be openly readable.
+    - Upload files with the dashboard, SDK, or S3-compatible API.
+    - Get the public URL from the SDK or build it from the project URL and bucket path.
+  example:
+    title: Get a public file URL with supabase-js
+    lang: js
+    code: |
+      const { data } = supabase.storage.from('public-assets').getPublicUrl('logo.png');
+      console.log(data.publicUrl);
+  faq:
+    - q: Is every bucket served through the CDN?
+      a: Public bucket objects are served with CDN caching. See the vendor documentation for details and for behavior on private buckets.
+  related: [cloudflare, firebase-hosting, digitalocean-cdn]
+
+- slug: digitalocean-cdn
+  name: DigitalOcean Spaces CDN
+  website: https://www.digitalocean.com/products/spaces
+  category: cloud-hosting-cdn
+  status: operational
+  summary: CDN option for DigitalOcean Spaces object storage, enabled per Space with custom domain support.
+  description: DigitalOcean offers a CDN as part of its Spaces object storage. Enabling it creates an edge endpoint for the Space, and you can add a custom subdomain with a certificate.
+  features: [CDN endpoint per Space, Custom subdomain, Managed or custom certificate, Configurable edge cache TTL, S3-compatible API]
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Not verified. See the vendor documentation.
+  cache: A configurable edge cache TTL is documented by the vendor.
+  purge: true
+  purge_note: Purge cached files by path from the control panel or API.
+  image_optimization: false
+  security: [Managed certificates, Access control lists on objects]
+  api: true
+  free_tier: false
+  pricing_model: Spaces subscription with included storage and transfer plus overage pricing.
+  pricing_url: https://www.digitalocean.com/pricing/spaces-object-storage
+  docs_url: https://docs.digitalocean.com/products/spaces/
+  integration_docs_url: https://docs.digitalocean.com/products/spaces/how-to/enable-cdn/
+  api_url: https://docs.digitalocean.com/reference/api/
+  account_specific: true
+  account_host_hint: A Space CDN endpoint such as my-space.nyc3.cdn.digitaloceanspaces.com
+  integration:
+    - Create a Space and upload public files.
+    - Enable the CDN on the Space and note the CDN endpoint.
+    - Optionally add a custom subdomain and certificate.
+    - Use the CDN endpoint in asset URLs.
+  example:
+    title: Upload a public file with the AWS CLI
+    lang: bash
+    code: |
+      aws s3 cp logo.png s3://my-space/logo.png \
+        --acl public-read \
+        --endpoint-url https://nyc3.digitaloceanspaces.com
+  faq:
+    - q: Is the CDN billed separately?
+      a: Check the Spaces pricing page for how CDN transfer is counted in the current plan.
+  related: [supabase-storage, bunny-cdn, cloudfront]
+
+- slug: stackpath
+  name: StackPath
+  website: https://www.stackpath.com/
+  category: full-stack-cdn
+  status: discontinued
+  status_note: Historical entry. StackPath wound down its CDN and edge services in 2024 and customers were moved to other providers. Treat the service as unavailable and confirm with the vendor.
+  summary: Historical entry for StackPath, a former CDN and edge provider that is no longer a current option.
+  description: StackPath operated a CDN and edge computing platform. This directory lists it only for historical reference. Do not select it for new projects.
+  features: []
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: null
+  coverage: Historical. No current coverage is claimed.
+  cache: Historical. No current capabilities are claimed.
+  purge: null
+  image_optimization: null
+  security: []
+  api: null
+  free_tier: null
+  pricing_model: Not applicable. The service is discontinued.
+  pricing_url: null
+  docs_url: null
+  integration_docs_url: null
+  account_specific: true
+  integration: []
+  faq:
+    - q: Can I still sign up for StackPath CDN?
+      a: This directory treats the service as discontinued. Verify directly with the vendor and choose a current provider for new work.
+  related: [akamai, fastly, cloudflare]
+
+- slug: alibaba-cloud-cdn
+  name: Alibaba Cloud CDN
+  website: https://www.alibabacloud.com/product/cdn
+  category: full-stack-cdn
+  status: operational
+  summary: Alibaba Cloud's CDN with strong presence in mainland China and international delivery options.
+  description: Alibaba Cloud CDN accelerates websites, downloads, and media through nodes inside and outside mainland China. Serving content in mainland China generally requires an ICP filing for the domain.
+  features: [Domain acceleration, Cache refresh and prefetch, Image processing integration, Access control, Real-time monitoring]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: true
+  tls: true
+  coverage: Global nodes with a focus on mainland China. The vendor publishes details.
+  cache: Per-domain cache rules and TTLs.
+  purge: true
+  purge_note: Refresh by URL or directory, plus prefetch.
+  image_optimization: true
+  image_optimization_note: Image processing features are documented. Confirm availability for your account.
+  security: [Hotlink protection, Access control, Token authentication, HTTPS]
+  api: true
+  free_tier: null
+  pricing_model: Usage-based or resource plans. See the vendor pricing page.
+  pricing_url: https://www.alibabacloud.com/product/cdn/pricing
+  docs_url: https://www.alibabacloud.com/help/en/cdn/
+  integration_docs_url: https://www.alibabacloud.com/help/en/cdn/
+  account_specific: true
+  account_host_hint: Your own domain, mapped to a CDN CNAME
+  integration:
+    - Add your acceleration domain and origin in the console.
+    - Complete any domain verification and, for mainland China, ICP requirements.
+    - Add the CNAME record the console provides.
+    - Refresh or prefetch content after updates.
+  example:
+    title: Refresh a URL with the Alibaba Cloud CLI
+    lang: bash
+    code: |
+      aliyun cdn RefreshObjectCaches \
+        --ObjectPath https://www.example.com/assets/app.js \
+        --ObjectType File
+  faq:
+    - q: Do I need an ICP filing?
+      a: Serving users in mainland China generally requires one. See the vendor's documentation for current rules.
+  related: [tencent-edgeone, cloudflare, akamai]
+
+- slug: tencent-edgeone
+  name: Tencent Cloud EdgeOne
+  website: https://www.tencentcloud.com/products/teo
+  category: full-stack-cdn
+  status: operational
+  summary: Tencent Cloud's edge acceleration and security platform covering CDN delivery and web protection.
+  description: EdgeOne combines content delivery, security, and edge functions on Tencent's network. Availability and features differ by region and plan.
+  features: [Site acceleration, Web protection, Edge functions, Traffic scheduling]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Global network with a focus on mainland China. The vendor publishes details.
+  cache: Per-site cache rules.
+  purge: true
+  purge_note: Purge by URL, directory, or hostname.
+  image_optimization: null
+  security: [DDoS protection, Web protection, Bot management (plan dependent)]
+  api: true
+  free_tier: null
+  pricing_model: Plan-based. See the vendor pricing page.
+  pricing_url: https://www.tencentcloud.com/products/teo
+  docs_url: https://www.tencentcloud.com/document/product/1145
+  integration_docs_url: https://www.tencentcloud.com/document/product/1145
+  account_specific: true
+  account_host_hint: Your own domain, onboarded to EdgeOne
+  integration:
+    - Create a site in the EdgeOne console and verify ownership.
+    - Add an acceleration domain and origin.
+    - Update DNS as the console instructs.
+  faq:
+    - q: Is EdgeOne only for China?
+      a: EdgeOne has international availability, though features and plans differ by region. Check the vendor's current offer.
+  related: [alibaba-cloud-cdn, cloudflare, akamai]
+
+- slug: cachefly
+  name: CacheFly
+  website: https://www.cachefly.com/
+  category: static-asset-cdn
+  status: operational
+  summary: Commercial CDN specializing in large file and media delivery with a single global network.
+  description: CacheFly offers CDN delivery for software downloads, media, and web content, managed through a portal and an API.
+  features: [Large file delivery, Media delivery, Portal and API management, Real-time reporting]
+  protocols: []
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Not verified. See the vendor site.
+  cache: Not verified. See the vendor documentation.
+  purge: true
+  purge_note: The vendor documents cache purge in its portal and API.
+  image_optimization: null
+  security: [HTTPS]
+  api: true
+  free_tier: null
+  pricing_model: Contract or plan-based. See the vendor site.
+  pricing_url: https://www.cachefly.com/pricing/
+  docs_url: https://www.cachefly.com/
+  integration_docs_url: https://www.cachefly.com/
+  account_specific: true
+  account_host_hint: A service hostname from your CacheFly account, or your own domain
+  integration:
+    - Create a service in the CacheFly portal and set your origin.
+    - Map a custom domain to the service.
+    - Replace asset URLs with the CDN hostname.
+  faq:
+    - q: What is CacheFly best suited for?
+      a: The vendor focuses on large file and media delivery. Confirm fit for your workload with the vendor.
+  related: [cdn77, bunny-cdn, akamai]
+
+- slug: imperva-cdn
+  name: Imperva CDN
+  website: https://www.imperva.com/products/content-delivery-network-cdn/
+  category: full-stack-cdn
+  status: operational
+  summary: CDN delivered as part of Imperva's application security platform with WAF and DDoS protection.
+  description: Imperva's CDN accelerates and caches web content as part of its application security service. It is sold with Imperva's WAF and DDoS protections.
+  features: [Content caching, Application delivery, WAF integration, DDoS protection, Site-level configuration]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: true
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Global network. See the vendor site for current details.
+  cache: Site-level caching modes and rules.
+  purge: true
+  purge_note: Purge from the console or API.
+  image_optimization: null
+  security: [Web application firewall, DDoS protection, Bot protection]
+  api: true
+  free_tier: null
+  pricing_model: Plan or contract-based. See the vendor site.
+  pricing_url: https://www.imperva.com/
+  docs_url: https://docs.imperva.com/
+  integration_docs_url: https://docs.imperva.com/
+  account_specific: true
+  account_host_hint: Your own domain, onboarded to Imperva
+  integration:
+    - Add your site in the Imperva console and set the origin.
+    - Update DNS to route traffic through Imperva.
+    - Configure caching mode and test before enabling for all traffic.
+  faq:
+    - q: Is Imperva CDN sold alone?
+      a: Imperva sells it as part of its security platform. Confirm packaging with the vendor.
+  related: [akamai, cloudflare, fastly]
+
+- slug: cloudinary
+  name: Cloudinary
+  website: https://cloudinary.com/
+  category: image-media-network
+  status: operational
+  summary: Image and video platform that transforms, optimizes, and delivers media through URL-based transformations.
+  description: Cloudinary stores media and delivers transformed versions through URLs that encode resize, crop, format, and quality options. Delivery uses CDN partners and automatic format and quality selection.
+  features: [URL-based transformations, Automatic format and quality, Responsive images, Video delivery, Upload API and widgets, Digital asset management]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Delivered through CDN partners. See the vendor documentation.
+  cache: Transformed derivatives are cached. See the vendor documentation on cache behavior.
+  purge: true
+  purge_note: Invalidate assets through the API or console. See the vendor documentation for how CDN invalidation works.
+  image_optimization: true
+  security: [Signed delivery URLs, Access control, Authenticated assets]
+  api: true
+  free_tier: true
+  free_tier_note: A free plan exists with usage credits. Confirm current limits.
+  pricing_model: Credit-based plans with a free tier.
+  pricing_url: https://cloudinary.com/pricing
+  docs_url: https://cloudinary.com/documentation
+  integration_docs_url: https://cloudinary.com/documentation/image_upload_api_reference
+  api_url: https://cloudinary.com/documentation/image_upload_api_reference
+  account_specific: true
+  account_host_hint: res.cloudinary.com/YOUR_CLOUD_NAME
+  integration:
+    - Create an account and note your cloud name.
+    - Upload an asset by API, SDK, or the console.
+    - Build delivery URLs with transformation parameters.
+    - Use automatic format and quality for most images.
+  example:
+    title: Resize and optimize an image by URL
+    lang: html
+    code: |
+      <img src="https://res.cloudinary.com/YOUR_CLOUD_NAME/image/upload/w_400,f_auto,q_auto/sample.jpg"
+           alt="Sample image" width="400" height="300">
+  faq:
+    - q: Is Cloudinary a general CDN?
+      a: Cloudinary is a media platform. Use it for images and video you upload to it, not as a proxy for arbitrary origins.
+  related: [imagekit, imgix, cloudflare]
+
+- slug: imagekit
+  name: ImageKit
+  website: https://imagekit.io/
+  category: image-media-network
+  status: operational
+  summary: Image and video optimization and delivery service with URL-based transformations and a free plan.
+  description: ImageKit serves images and video from its own storage or from your origin, applying transformations through URL parameters. It provides SDKs, an API, and a media library.
+  features: [URL-based transformations, Automatic format and quality, External storage origins, Video optimization, SDKs, Media library]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Delivered through a CDN. See the vendor documentation.
+  cache: Transformed images are cached on the CDN. See the vendor documentation.
+  purge: true
+  purge_note: Purge cache by URL through the dashboard or API.
+  image_optimization: true
+  security: [Signed URLs, Private files, Origin restrictions]
+  api: true
+  free_tier: true
+  free_tier_note: A free plan exists. Confirm current limits.
+  pricing_model: Plan-based with a free tier and usage limits.
+  pricing_url: https://imagekit.io/plans
+  docs_url: https://imagekit.io/docs
+  integration_docs_url: https://imagekit.io/docs
+  api_url: https://imagekit.io/docs/api-reference
+  account_specific: true
+  account_host_hint: ik.imagekit.io/YOUR_IMAGEKIT_ID
+  integration:
+    - Create an account and note your ImageKit ID.
+    - Upload files, or attach an existing web server or storage bucket as an origin.
+    - Request images through ik.imagekit.io with transformation parameters.
+  example:
+    title: Resize an image by URL
+    lang: html
+    code: |
+      <img src="https://ik.imagekit.io/YOUR_IMAGEKIT_ID/photo.jpg?tr=w-400"
+           alt="Product photo" width="400" height="300">
+  faq:
+    - q: Can ImageKit use my existing storage?
+      a: Yes. The vendor documents attaching external origins such as web servers and cloud storage.
+  related: [cloudinary, imgix, bunny-cdn]
+
+- slug: imgix
+  name: imgix
+  website: https://imgix.com/
+  category: image-media-network
+  status: operational
+  summary: Real-time image processing and delivery service driven by URL parameters over your own storage.
+  description: imgix connects to your storage or web folder as a source and returns processed images through URL parameters. It supports resizing, cropping, format conversion, and automatic optimization.
+  features: [URL parameter transformations, Sources for S3, GCS, and web folders, Automatic format and compression, Signed URLs, Purge API]
+  protocols: [HTTP/1.1, HTTP/2]
+  http2: null
+  http3: null
+  ipv6: null
+  tls: true
+  coverage: Delivered through CDN partners. See the vendor documentation.
+  cache: Processed images are cached. See the vendor documentation.
+  purge: true
+  purge_note: A purge API is documented by the vendor.
+  image_optimization: true
+  security: [Signed URLs, Source access controls]
+  api: true
+  free_tier: null
+  pricing_model: Credit and plan-based. See the vendor pricing page.
+  pricing_url: https://imgix.com/pricing
+  docs_url: https://docs.imgix.com/
+  integration_docs_url: https://docs.imgix.com/
+  api_url: https://docs.imgix.com/
+  account_specific: true
+  account_host_hint: YOUR_SOURCE.imgix.net
+  integration:
+    - Create a source that points at your storage.
+    - Request images through your source hostname with URL parameters.
+    - Sign URLs if you need to prevent arbitrary transformations.
+  example:
+    title: Resize and auto-optimize an image by URL
+    lang: html
+    code: |
+      <img src="https://YOUR_SOURCE.imgix.net/photo.jpg?w=400&auto=format,compress"
+           alt="Product photo" width="400" height="300">
+  faq:
+    - q: Does imgix store my files?
+      a: imgix reads from sources you configure, such as cloud storage or a web folder. See the vendor documentation for details.
+  related: [cloudinary, imagekit, cloudfront]

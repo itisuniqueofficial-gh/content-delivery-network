@@ -3,16 +3,13 @@ layout: null
 ---
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  {% for item in site.pages %}
-    {% unless item.url contains '/404' %}
-      {% unless item.url contains '.xml' %}
-        {% unless item.url contains 'robots.txt' %}
-  <url>
-    <loc>{{ item.url | absolute_url }}</loc>
-    <lastmod>{{ site.time | date_to_xmlschema }}</lastmod>
-  </url>
-        {% endunless %}
-      {% endunless %}
-    {% endunless %}
-  {% endfor %}
+{%- assign pages = site.pages | where_exp: 'p', 'p.noindex != true' | where_exp: 'p', 'p.url contains "/"' | sort: 'url' -%}
+{%- for p in pages -%}
+  {%- unless p.url contains '.xml' or p.url contains '.txt' or p.url contains '.json' or p.url contains '404' or p.url contains '.js' or p.url contains '.css' -%}
+  <url><loc>{{ p.url | replace: 'index.html', '' | absolute_url }}</loc></url>
+  {%- endunless -%}
+{%- endfor -%}
+{%- for p in site.providers %}
+  <url><loc>{{ p.url | absolute_url }}</loc></url>
+{%- endfor %}
 </urlset>

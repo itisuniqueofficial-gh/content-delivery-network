@@ -1,0 +1,8 @@
+# Permanent redirects for URLs that moved. Supported by Cloudflare Pages and Netlify,
+# and applied by the bundled Node server.
+/pages/about/            /about/             301
+/pages/contact/          /contact/           301
+/pages/privacy-policy/   /privacy/           301
+/CDN-MAPPING/            /docs/cdn-mapping/  301
+/library/fonts/          /library/           301
+/library/analytics/      /library/           301

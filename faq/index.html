@@ -1,0 +1,29 @@
+---
+layout: page
+title: Frequently asked questions
+description: Answers about how this CDN directory sources data, what Not verified means, how the comparison and diagnostics tools work, and how to pick a CDN.
+breadcrumbs: []
+---
+<h2>About the data</h2>
+<h3>Where does the provider data come from?</h3>
+<p>From public vendor documentation, linked on each provider page. The maintainers curate it by hand. It can lag behind vendor changes, so confirm important details with the vendor.</p>
+<h3>What does "Not verified" mean?</h3>
+<p>The directory has not confirmed that capability. It does not mean the provider lacks it.</p>
+<h3>Why are there no speed rankings or prices?</h3>
+<p>Speed depends on your audience, origin, and configuration, and prices change and depend on contracts. Publishing numbers without current evidence would mislead. Use the diagnostics tool on your own URLs and the vendor's pricing page.</p>
+<h3>Why is StackPath listed if it is discontinued?</h3>
+<p>For historical reference, so people searching for it find a clear notice. It is hidden from the directory by default and has no integration guide.</p>
+<h2>Choosing a CDN</h2>
+<h3>What is the difference between the provider categories?</h3>
+<p>Full-stack CDNs proxy whole sites and APIs. Static asset CDNs focus on files. Open-source library CDNs serve public packages. Cloud hosting products include CDN features. Image and media networks transform images from URLs. Edge platforms deploy apps to edge networks. Developer asset delivery serves files from Git or npm.</p>
+<h3>Can I use a public library CDN in production?</h3>
+<p>Pin exact versions, add Subresource Integrity hashes where the provider publishes them, and plan a fallback. Public services carry no contract with you.</p>
+<h2>The tools</h2>
+<h3>Why does the URL builder ask for my own hostname?</h3>
+<p>CDNs such as Cloudflare, CloudFront, and Bunny give each account its own hostname. A made-up hostname would not work.</p>
+<h3>Can the diagnostics tool test any URL?</h3>
+<p>Only public HTTP and HTTPS URLs on ports 80 and 443. It blocks private, loopback, link-local, and reserved addresses, and it rate-limits requests.</p>
+<h3>Is the diagnostics HTTP/3 result a real test?</h3>
+<p>No. It reports whether the server advertises HTTP/3 in an Alt-Svc header. It does not open a QUIC connection.</p>
+<h3>Why does the diagnostics page say the service is unavailable?</h3>
+<p>The diagnostics API needs the Node.js server in this repository. A static-only deployment does not include it.</p>

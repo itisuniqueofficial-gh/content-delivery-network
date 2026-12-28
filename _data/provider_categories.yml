@@ -1,0 +1,22 @@
+# Provider taxonomy. Every provider has exactly one primary category.
+- slug: full-stack-cdn
+  name: Full-stack CDN
+  description: General-purpose CDNs that proxy or cache whole sites and APIs, with security, routing, and edge logic.
+- slug: static-asset-cdn
+  name: Static asset CDN
+  description: Pull or push CDNs focused on delivering static files such as images, scripts, stylesheets, and downloads.
+- slug: open-source-library-cdn
+  name: Open-source library CDN
+  description: Public, free-to-use CDNs that serve published open-source packages and libraries by name and version.
+- slug: cloud-hosting-cdn
+  name: Cloud hosting / CDN
+  description: CDN features that belong to a cloud platform, object store, or hosting product.
+- slug: image-media-network
+  name: Image and media delivery
+  description: Services that transform, optimize, and deliver images and video from URL parameters.
+- slug: edge-platform
+  name: Edge delivery platform
+  description: Application platforms that deploy sites and functions to a global edge network.
+- slug: developer-asset-delivery
+  name: Developer asset delivery
+  description: Developer-focused services that serve files from Git repositories or npm packages, including ES modules.

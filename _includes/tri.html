@@ -1,0 +1,5 @@
+{%- case include.value -%}
+{%- when true -%}<span class="tri tri-yes">Yes</span>
+{%- when false -%}<span class="tri tri-no">No</span>
+{%- else -%}<span class="tri tri-unk">Not verified</span>
+{%- endcase -%}

@@ -1,0 +1,3 @@
+---
+slug: google-cloud-cdn
+---

@@ -1,0 +1,10 @@
+{%- comment -%}Sets meta_title, meta_desc, and provider for the current page. Provider pages derive them from _data/providers.yml.{%- endcomment -%}
+{%- assign provider = nil -%}
+{%- if page.collection == 'providers' -%}
+  {%- assign provider = site.data.providers | where: 'slug', page.slug | first -%}
+  {%- assign meta_title = provider.name | append: ': features, pricing, and docs' -%}
+  {%- assign meta_desc = provider.summary -%}
+{%- else -%}
+  {%- assign meta_title = page.title -%}
+  {%- assign meta_desc = page.description | default: site.description -%}
+{%- endif -%}

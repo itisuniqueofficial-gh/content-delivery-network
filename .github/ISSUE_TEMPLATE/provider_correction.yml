@@ -1,0 +1,31 @@
+name: Provider data correction
+description: Report a wrong, outdated, or unverified fact about a CDN provider.
+title: "Provider: "
+labels: [provider-data]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider
+      description: Name or slug, for example cloudflare.
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Field
+      description: For example http3, free_tier, pricing_url.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Current value and correct value
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Vendor documentation URL that supports the change
+    validations:
+      required: true
