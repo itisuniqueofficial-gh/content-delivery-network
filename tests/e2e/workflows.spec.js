@@ -342,6 +342,19 @@ test.describe('pages and SEO behaviour', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('assets revalidate so a deploy never mixes old and new modules', async ({ request }) => {
+    for (const path of ['/assets/js/main.js', '/assets/js/pages/diagnostics.js', '/assets/js/lib/diagnostics.js', '/assets/css/main.css']) {
+      const res = await request.get(path);
+      expect(res.headers()['cache-control'], path).toBe('public, no-cache');
+      const etag = res.headers().etag;
+      expect(etag, `${path} has an ETag`).toBeTruthy();
+      const again = await request.get(path, { headers: { 'if-none-match': etag } });
+      expect(again.status(), `${path} revalidates with 304`).toBe(304);
+    }
+    const lib = await request.get('/cdn/jquery/3.7.1/jquery.min.js');
+    expect(lib.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+
   test('security headers are sent for pages', async ({ request }) => {
     const r = await request.get('/');
     const h = r.headers();
