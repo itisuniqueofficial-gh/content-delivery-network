@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { parseHeadersFile, parseRedirectsFile } from '../../server/static.js';
+import { headersFor, parseHeadersFile, parseRedirectsFile } from '../../server/static.js';
 import { call, close, startApp } from './helpers.js';
 
 describe('static file serving', () => {
@@ -71,4 +71,11 @@ test('parsers handle comments and globs', () => {
   assert.equal(rules[0].pattern.test('/assets/a/b.css'), true);
   assert.equal(rules[0].pattern.test('/other'), false);
   assert.deepEqual(parseRedirectsFile('# c\n/a /b 302\nbad line\n'), [{ from: '/a', to: '/b', status: 302 }]);
+});
+
+test('headers combine like Cloudflare Pages: joined duplicates and "! Name" detach', () => {
+  const rules = parseHeadersFile('/*\n  Cache-Control: no-transform\n  X-A: 1\n/assets/*\n  ! Cache-Control\n  Cache-Control: public, no-cache\n/docs/*\n  X-A: 2\n');
+  assert.deepEqual(headersFor(rules, '/'), { 'cache-control': 'no-transform', 'x-a': '1' });
+  assert.deepEqual(headersFor(rules, '/assets/app.js'), { 'cache-control': 'public, no-cache', 'x-a': '1' });
+  assert.deepEqual(headersFor(rules, '/docs/a/'), { 'cache-control': 'no-transform', 'x-a': '1, 2' });
 });

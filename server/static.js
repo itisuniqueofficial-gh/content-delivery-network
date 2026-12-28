@@ -11,28 +11,51 @@ const MIME = /** @type {Record<string, string>} */ ({
 });
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt']);
 
+/** @typedef {{ pattern: RegExp, headers: Record<string, string>, detach: string[] }} HeaderRule */
+
 /**
- * Parse a Netlify and Cloudflare Pages style _headers file.
+ * Parse a Netlify and Cloudflare Pages style _headers file. Header names are lowercased.
  * @param {string} text
- * @returns {{ pattern: RegExp, headers: Record<string, string> }[]}
+ * @returns {HeaderRule[]}
  */
 export function parseHeadersFile(text) {
-  /** @type {{ pattern: RegExp, headers: Record<string, string> }[]} */
+  /** @type {HeaderRule[]} */
   const rules = [];
-  /** @type {{ pattern: RegExp, headers: Record<string, string> } | null} */
+  /** @type {HeaderRule | null} */
   let current = null;
   for (const line of text.split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     if (!/^\s/.test(line)) {
       const source = line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-      current = { pattern: new RegExp(`^${source}$`), headers: {} };
+      current = { pattern: new RegExp(`^${source}$`), headers: {}, detach: [] };
       rules.push(current);
     } else if (current) {
-      const idx = line.indexOf(':');
-      if (idx > 0) current.headers[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      const trimmed = line.trim();
+      // "! Name" removes a header set by an earlier matching rule, as on Cloudflare Pages.
+      if (trimmed.startsWith('!')) { current.detach.push(trimmed.slice(1).trim().toLowerCase()); continue; }
+      const idx = trimmed.indexOf(':');
+      if (idx > 0) current.headers[trimmed.slice(0, idx).trim().toLowerCase()] = trimmed.slice(idx + 1).trim();
     }
   }
   return rules;
+}
+
+/**
+ * Headers for a path, applied the way Cloudflare Pages does: every matching rule in order,
+ * detached headers removed, and repeated header names joined with ", ".
+ * @param {HeaderRule[]} rules
+ * @param {string} pathname
+ * @returns {Record<string, string>} Lowercased header names.
+ */
+export function headersFor(rules, pathname) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const rule of rules) {
+    if (!rule.pattern.test(pathname)) continue;
+    for (const name of rule.detach) delete out[name];
+    for (const [name, value] of Object.entries(rule.headers)) out[name] = name in out ? `${out[name]}, ${value}` : value;
+  }
+  return out;
 }
 
 /**
@@ -123,8 +146,8 @@ export function createStaticHandler(root) {
     const ext = path.extname(file.file).toLowerCase();
     /** @type {Record<string, string>} */
     const headers = { 'content-type': MIME[ext] || 'application/octet-stream' };
-    for (const rule of headerRules) if (rule.pattern.test(url.pathname)) Object.assign(headers, rule.headers);
-    if (!headers['Cache-Control'] && !headers['cache-control']) headers['cache-control'] = ext === '.html' ? 'no-cache' : 'public, max-age=3600';
+    Object.assign(headers, headersFor(headerRules, url.pathname));
+    if (!headers['cache-control']) headers['cache-control'] = ext === '.html' ? 'no-cache' : 'public, max-age=3600';
     const etag = `W/"${file.stat.size.toString(16)}-${Math.floor(file.stat.mtimeMs).toString(16)}"`;
     headers.etag = etag;
     headers.vary = 'Accept-Encoding';

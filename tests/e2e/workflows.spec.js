@@ -353,6 +353,10 @@ test.describe('pages and SEO behaviour', () => {
     }
     const lib = await request.get('/cdn/jquery/3.7.1/jquery.min.js');
     expect(lib.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+    // HTML carries no-transform so Cloudflare does not inject inline scripts that the CSP blocks.
+    for (const path of ['/', '/diagnostics/', '/providers/cloudflare/']) {
+      expect((await request.get(path)).headers()['cache-control'], path).toBe('public, max-age=0, must-revalidate, no-transform');
+    }
   });
 
   test('security headers are sent for pages', async ({ request }) => {

@@ -1,5 +1,8 @@
 # Security and caching headers for Cloudflare Pages and Netlify. The bundled Node server sets equivalents.
 # If you host the diagnostics API on another origin, add it to connect-src.
+# HTML and data get no-transform, which stops Cloudflare injecting inline scripts (JavaScript
+# Detections, Web Analytics) that the CSP blocks. Pages already serves Brotli or gzip.
+# /assets/* and /cdn/* detach it (! Cache-Control) and set their own policies.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
@@ -7,12 +10,15 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 # Asset URLs are not versioned, and page modules import each other. Browsers must revalidate
 # (cheap 304 with the ETag) so a page never mixes JavaScript from two deployments.
 /assets/*
+  ! Cache-Control
   Cache-Control: public, no-cache
 
 /cdn/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
