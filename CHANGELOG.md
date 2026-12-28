@@ -4,6 +4,7 @@
 
 - Fixed the Cloudflare Pages build: quoted a YAML flow item in `_data/providers.yml` that the Pages YAML parser rejected, and added `scripts/pages-build.sh` as the build command so Pages validates data and SEO before publishing.
 - Workflows: actions pinned to commit SHAs, timeouts, `persist-credentials: false`, Node version from `.node-version`.
+- `main` is protected by a ruleset requiring pull requests and passing CI. Secret scanning and push protection are enabled.
 - Updated eslint 10, @eslint/js 10, globals 17, TypeScript 7, and bigdecimal 4.1. Dependabot now groups npm minor and patch updates and ignores `@types/node` majors.
 
 ## 2.0.0 - 2026-12-28
