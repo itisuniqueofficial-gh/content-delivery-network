@@ -112,7 +112,7 @@ Put the container behind a TLS-terminating proxy or CDN. Keep `TRUST_PROXY=false
 
 `scripts/pages-build.sh` installs gems, validates the library registry and provider data, builds Jekyll, and runs the site checks. If any step fails, Pages does not publish. Node.js 22 comes from `.node-version`. `_headers` and `_redirects` are applied by Pages. No API token or GitHub secret is needed, because Cloudflare pulls from GitHub through its installed GitHub App.
 
-GitHub Actions (`CI`) runs the full test suite (lint, types, unit and API tests, Playwright, axe, Lighthouse) on every push and pull request. Pages builds in parallel and cannot wait for CI, so keep `main` protected: require the CI checks on pull requests before merging.
+GitHub Actions (`CI`) runs the full test suite (lint, types, unit and API tests, Playwright, axe, Lighthouse) on every push and pull request. Pages builds in parallel and cannot wait for CI, so the repository ruleset "Protect main: require CI" makes every change to `main` go through a pull request whose four CI jobs pass. It also blocks force pushes and deletion of `main`. Repository admins can bypass it for emergencies only. Pull requests get a Pages preview URL; production deploys only from `main`.
 
 Diagnostics need the Node server, because Workers cannot resolve DNS, pin connections to checked addresses, or reach arbitrary ports. On Pages the diagnostics page reports that the service is unavailable. To enable it, run the container elsewhere, then set `diagnostics_api` in `_config.yml`, `CORS_ORIGINS` on the server, and add the origin to `connect-src` in `_headers`.
 

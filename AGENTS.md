@@ -104,7 +104,8 @@ npx playwright test
 - No Cloudflare secret is stored in GitHub. If a Wrangler-based workflow is ever needed, use `CLOUDFLARE_API_TOKEN` (Account > Cloudflare Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID` as repository secrets.
 - The diagnostics API cannot run on Pages or Workers (no DNS pinning, port limits). It runs from the Docker image; the static site degrades gracefully.
 - Runtimes: Node from `.node-version` (22), Ruby 3.3 in CI (Pages uses its default Ruby). Pages parses YAML with a different libyaml: quote flow-sequence items containing `?`, `:`, `#`, or `@`.
-- Release: merge to `main` after CI passes; Pages deploys it. Record changes in CHANGELOG.md.
+- Release: open a pull request, wait for the four CI jobs (required by the "Protect main: require CI" ruleset), check the Pages preview, then merge; Pages deploys `main`. Do not push directly to `main` or use the admin bypass except for emergencies. Record changes in CHANGELOG.md.
+- Secret scanning and push protection are enabled. Never bypass a push-protection block; remove the secret instead.
 
 ## CI/CD
 
