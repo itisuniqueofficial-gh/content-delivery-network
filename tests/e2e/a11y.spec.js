@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { ALL_PAGES, PROVIDER_PAGES } from './pages.js';
 
 const PAGES = [...new Set([...ALL_PAGES, ...PROVIDER_PAGES])];

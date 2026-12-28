@@ -78,7 +78,21 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Never weaken the diagnostics protections: DNS resolution with full-answer checks, connection pinning (Node), redirect re-validation, ports 80 and 443, timeouts, body limits, rate limits, Origin check.
 - The Pages Function cannot pin connections. It relies on the full-answer DoH check before every hop plus Cloudflare's documented edge block on `fetch()` to private, loopback, link-local, and internal addresses and to IP literals. Keep the DoH check, `redirect: 'manual'`, and the IP-literal refusal. Keep the zone WAF rate limiting rule on `/api/diagnose`.
 - Test-only options (custom resolver, `isBlocked`, ports, TLS CA) are passed through `createApp` dependencies. Production code must never set them.
-- Keep the CSP in `_headers` strict. Do not add third-party scripts, styles, fonts, or analytics.
+- Security headers have one source per response type. `_headers` covers pages, assets, and public files, for both Cloudflare Pages and the Node server. `API_HEADERS` in `server/headers.js` covers `/api/*`, because Pages does not apply `_headers` to Functions. `node scripts/check-headers.mjs` enforces both in CI and in `scripts/pages-build.sh`, so Pages will not publish a weaker policy. `.github/workflows/production.yml` checks the live site daily.
+- Page CSP: `default-src 'none'`, then only `'self'` for `script-src`, `style-src`, `img-src`, `connect-src`, and `form-action`. `'none'` for everything else, `base-uri 'none'`, `frame-ancestors 'none'`, and Trusted Types enforced with no policies (`require-trusted-types-for 'script'; trusted-types 'none'`).
+  - Never add `'unsafe-inline'`, `'unsafe-eval'`, `'unsafe-hashes'`, wildcards, or scheme sources (`https:`, `data:`, `blob:`).
+  - If a script must be inline, add its `'sha256-...'` hash. A nonce needs per-request HTML, which this static site does not have.
+  - No inline scripts (JSON data blocks excepted), `<style>`, `style=""`, event-handler attributes, or `javascript:` URLs.
+  - In JavaScript, no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, or string timers. Build DOM nodes and use `textContent`.
+- If a new feature needs a new source (fonts, media, an API origin), add the narrowest directive for it, and update `scripts/check-headers.mjs` and the header test in `tests/e2e/workflows.spec.js` in the same change. The Playwright fixture (`tests/e2e/fixtures.js`) fails any browser test that logs a CSP, Trusted Types, Permissions-Policy, or cross-origin policy message.
+- Other page headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` (matches `frame-ancestors`), `Referrer-Policy: same-origin`, a deny-all `Permissions-Policy` except `clipboard-write=(self)` (copy buttons), COOP `same-origin`, COEP `require-corp`, CORP `same-origin`, and HSTS.
+  - Only `/cdn/*`, `/data/*`, `/docs/openapi.json`, and `/llms.txt` send `Access-Control-Allow-Origin: *` and CORP `cross-origin`, because other sites are meant to use them.
+  - Do not add `X-XSS-Protection` or `Expect-CT`; both are deprecated.
+  - Use only `Permissions-Policy` feature names that Chromium recognizes, or the console logs errors.
+- Cloudflare zone settings for these headers (`itisuniqueofficial.com` zone):
+  - The zone-wide Managed Transform "Add security headers" adds `X-XSS-Protection`, `Expect-CT`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: same-origin`. A Response Header Transform Rule scoped to `cdn.itisuniqueofficial.com` removes the first two and sets `X-Frame-Options: DENY`.
+  - The zone HSTS setting (`max-age=15552000; includeSubDomains; preload`) replaces the HSTS header from `_headers` on every hostname. It is a zone-owner decision; `includeSubDomains` and `preload` require every subdomain to serve HTTPS.
+- Do not add third-party scripts, styles, fonts, or analytics.
 - No secrets in the repository. Configuration comes from environment variables documented in `.env.example`.
 
 ## Performance

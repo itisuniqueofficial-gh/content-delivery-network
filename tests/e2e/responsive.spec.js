@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { auditLayout } from './layout-audit.js';
 import { ALL_PAGES, CORE_PAGES, VIEWPORTS } from './pages.js';
 

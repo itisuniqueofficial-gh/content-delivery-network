@@ -1,18 +1,49 @@
-# Security and caching headers for Cloudflare Pages and Netlify. The bundled Node server sets equivalents.
-# If you host the diagnostics API on another origin, add it to connect-src.
+# Security and caching headers. Applied by Cloudflare Pages to static files, and by the bundled
+# Node server (server/static.js uses the same rules: repeated names are joined, "! Name" detaches).
+# API responses (Pages Functions and the Node API) set their own headers in server/headers.js.
+# scripts/check-headers.mjs enforces this policy in CI. See AGENTS.md before changing it.
+#
+# CSP: every page loads only same-origin scripts, styles, and images, and fetches only same-origin
+# URLs. There are no inline scripts, inline styles, event handlers, fonts, media, frames, workers,
+# or manifests, so all of those are 'none'. JSON-LD and JSON data blocks are not executed and need
+# no allowance. Trusted Types is enforced with no policies: the code never writes HTML strings.
+# If diagnostics_api points at another origin, add that origin to connect-src.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=(), clipboard-read=(), clipboard-write=(self)
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
+  ! Access-Control-Allow-Origin
 
 # Asset URLs are not versioned, and page modules import each other. Browsers must revalidate
 # (cheap 304 with the ETag) so a page never mixes JavaScript from two deployments.
 /assets/*
   Cache-Control: public, no-cache
 
+# The self-hosted library is meant to be used by other sites: readable and embeddable cross-origin.
 /cdn/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+# Public machine-readable data, meant for reuse by other sites and tools.
+/data/*
+  Access-Control-Allow-Origin: *
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/docs/openapi.json
+  Access-Control-Allow-Origin: *
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/llms.txt
+  Access-Control-Allow-Origin: *
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin

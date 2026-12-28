@@ -8,3 +8,4 @@ ruby scripts/validate-local-cdn.rb
 ruby scripts/validate-providers.rb
 bundle exec jekyll build
 node scripts/check-site.mjs
+node scripts/check-headers.mjs

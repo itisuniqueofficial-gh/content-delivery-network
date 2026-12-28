@@ -3,13 +3,19 @@
 const MAX_HEADER_VALUE = 1000;
 const MAX_HEADERS = 100;
 
-/** Headers for API responses. Static files get theirs from the _headers file. */
+/**
+ * Headers for API responses (Pages Functions and the Node API). Cloudflare Pages does not apply
+ * _headers to Function responses, so these are the complete set. JSON is never rendered or
+ * framed, so the CSP allows nothing.
+ */
 export const API_HEADERS = {
   'cache-control': 'no-store',
+  'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
-  'referrer-policy': 'no-referrer',
-  'cross-origin-resource-policy': 'same-site',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
+  'strict-transport-security': 'max-age=31536000',
 };
 
 /**
