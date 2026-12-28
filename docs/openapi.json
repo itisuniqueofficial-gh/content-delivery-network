@@ -1,0 +1,129 @@
+---
+layout: null
+permalink: /docs/openapi.json
+---
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CDN Directory diagnostics API",
+    "version": "1.0.0",
+    "summary": "Inspect a public URL and report status, redirects, headers, and cache signals.",
+    "description": "Runs as a Cloudflare Pages Function on this site (runtime \"edge\") and as the Node.js server in the repository. The edge runtime returns null for protocol, tls, address, and the dns, connect, and TLS timings. Browser calls must come from this site's origin. Human-readable reference: {{ '/docs/diagnostics-api/' | absolute_url }}"
+  },
+  "servers": [{ "url": {{ site.url | jsonify }} }],
+  "paths": {
+    "/api/diagnose": {
+      "post": {
+        "operationId": "diagnose",
+        "summary": "Inspect a public http or https URL",
+        "description": "Follows up to 5 redirects manually and validates every destination. Only ports 80 and 443. Hostnames that resolve to private, loopback, link-local, reserved, or metadata addresses are refused. The response body of the target is never read.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["url"],
+                "additionalProperties": false,
+                "properties": { "url": { "type": "string", "format": "uri", "maxLength": 2000, "examples": ["https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Diagnosis of the final response.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Diagnosis" } } } },
+          "400": { "$ref": "#/components/responses/Error", "description": "invalid_url, invalid_json, or invalid_request." },
+          "403": { "$ref": "#/components/responses/Error", "description": "blocked_target or forbidden_origin." },
+          "405": { "$ref": "#/components/responses/Error", "description": "method_not_allowed. Use POST." },
+          "413": { "$ref": "#/components/responses/Error", "description": "payload_too_large. The body limit is 2048 bytes." },
+          "415": { "$ref": "#/components/responses/Error", "description": "unsupported_media_type. Send application/json." },
+          "429": { "$ref": "#/components/responses/Error", "description": "rate_limited or busy. See the Retry-After header." },
+          "500": { "$ref": "#/components/responses/Error", "description": "internal_error." },
+          "502": { "$ref": "#/components/responses/Error", "description": "upstream_error: the target failed, timed out, or redirected too many times." }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Report whether the diagnostics service is available",
+        "responses": {
+          "200": {
+            "description": "The service is available.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "const": "ok" }, "runtime": { "const": "edge", "description": "Present only on the Cloudflare Pages Function." } } } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Error": {
+        "description": "Error.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["ok", "error"],
+        "properties": {
+          "ok": { "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string", "enum": ["invalid_url", "invalid_json", "invalid_request", "blocked_target", "forbidden_origin", "not_found", "method_not_allowed", "payload_too_large", "unsupported_media_type", "rate_limited", "busy", "internal_error", "upstream_error"] },
+              "message": { "type": "string", "description": "Safe to show to users." }
+            }
+          }
+        }
+      },
+      "Diagnosis": {
+        "type": "object",
+        "required": ["ok", "requestedUrl", "finalUrl", "status", "statusText", "protocol", "http3Advertised", "tls", "address", "timing", "contentType", "contentLength", "chain", "headers", "cache", "checkedAt", "elapsedMs"],
+        "properties": {
+          "ok": { "const": true },
+          "runtime": { "const": "edge", "description": "Present only on the Cloudflare Pages Function." },
+          "requestedUrl": { "type": "string" },
+          "finalUrl": { "type": "string" },
+          "status": { "type": "integer" },
+          "statusText": { "type": "string" },
+          "protocol": { "type": ["string", "null"], "enum": ["h2", "http/1.1", null] },
+          "http3Advertised": { "type": "boolean", "description": "An h3 entry appears in Alt-Svc. HTTP/3 itself is not tested." },
+          "tls": {
+            "type": ["object", "null"],
+            "properties": {
+              "protocol": { "type": ["string", "null"] }, "cipher": { "type": ["string", "null"] }, "issuer": { "type": ["string", "null"] }, "subject": { "type": ["string", "null"] },
+              "validFrom": { "type": ["string", "null"] }, "validTo": { "type": ["string", "null"] }, "daysRemaining": { "type": ["integer", "null"] }
+            }
+          },
+          "address": { "type": ["string", "null"] },
+          "timing": {
+            "type": "object",
+            "required": ["dnsMs", "connectMs", "tlsMs", "ttfbMs", "totalMs"],
+            "properties": { "dnsMs": { "type": ["integer", "null"] }, "connectMs": { "type": ["integer", "null"] }, "tlsMs": { "type": ["integer", "null"] }, "ttfbMs": { "type": "integer" }, "totalMs": { "type": "integer" } }
+          },
+          "contentType": { "type": ["string", "null"] },
+          "contentLength": { "type": ["integer", "null"] },
+          "chain": {
+            "type": "array",
+            "items": { "type": "object", "required": ["url", "status", "protocol", "location"], "properties": { "url": { "type": "string" }, "status": { "type": "integer" }, "protocol": { "type": ["string", "null"] }, "location": { "type": ["string", "null"] } } }
+          },
+          "headers": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Lowercased response headers. Set-Cookie values are redacted." },
+          "cache": {
+            "type": "object",
+            "required": ["status", "statusHeader", "cacheControl", "age", "expires", "etag", "lastModified", "vary", "hints"],
+            "properties": {
+              "status": { "type": ["string", "null"] }, "statusHeader": { "type": ["string", "null"] }, "cacheControl": { "type": ["string", "null"] }, "age": { "type": ["integer", "null"] },
+              "expires": { "type": ["string", "null"] }, "etag": { "type": ["string", "null"] }, "lastModified": { "type": ["string", "null"] }, "vary": { "type": ["string", "null"] },
+              "hints": { "type": "array", "items": { "type": "string" }, "description": "CDN names suggested by header signatures. Hints, not proof." }
+            }
+          },
+          "checkedAt": { "type": "string", "format": "date-time" },
+          "elapsedMs": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

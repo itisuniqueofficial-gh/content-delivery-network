@@ -38,14 +38,16 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Colors come from CSS custom properties in `:root` and `[data-theme="dark"]`. Add tokens there; do not hard-code colors in rules.
 - One accent (`--accent` yellow) for primary actions, current navigation, and highlights. Status colors: `--ok-*`, `--bad-*`, `--unk-*`.
 - System font stack and monospace stack only. No web fonts, gradients, glassmorphism, or decorative animation.
-- Reuse existing components: `.btn`, `.badge`, `.tri`, `.notice`, `.toolbar`, `.field`, `.spec`, `.code`, `.kv`. Do not add near-duplicates.
+- Type and spacing come from tokens in `:root`: `--fs-xs` (0.8125rem, the smallest allowed size) to `--fs-h1`, `--lh-body`, `--lh-tight`, `--measure`, and `--space-0` to `--space-7`. Use them for every `font-size`, `padding`, `margin`, and `gap`; do not add raw rem values.
+- Reuse existing components: `.btn`, `.badge`, `.tri`, `.notice`, `.toolbar`, `.field`, `.spec`, `.code`, `.kv`, `.pager`, `.doc-list`. Do not add near-duplicates.
 
 ## Responsiveness
 
 - Mobile first. Breakpoints: 40rem, 62rem, 120rem. Minimum supported width 320 px.
-- Tables stack into cards below 62rem. Long values must wrap (`overflow-wrap: anywhere`) instead of overflowing.
+- Tables stack into cards below 62rem. Long values must wrap (`overflow-wrap: anywhere`) instead of overflowing. Badges inside table cells may wrap. A wide data table that can still exceed its container (for example with enlarged text) goes in `.table-scroll` with `data-scroll-container`, `role="region"`, an `aria-label`, and `tabindex="0"`.
 - Grid children that contain code or tables need `min-width: 0`.
-- `tests/e2e/responsive.spec.js` checks 7 viewports from 320 px to 3440 px for overflow and overlapping controls. Add new pages to `tests/e2e/pages.js`.
+- `tests/e2e/responsive.spec.js` checks core pages at 12 viewports (320, 360, 375, 390, 430, 576, 768, 1024, 1280, 1440, 1920, and 3440 px), every sitemap page at 320 and 1280 px, and core pages with text at 200%. It fails on page-level horizontal overflow, elements past the viewport, text clipped by `overflow: hidden`, and overlapping controls (`tests/e2e/layout-audit.js`). Only `pre` and elements marked `data-scroll-container` may scroll horizontally, and only inside themselves.
+- New pages are picked up from the sitemap automatically. Add noindex pages to `CORE_PAGES` in `tests/e2e/pages.js`.
 
 ## Accessibility (WCAG 2.2 AA)
 
@@ -55,7 +57,8 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Visible focus (`:focus-visible` outline, 3 px). Keep the skip link working. No keyboard traps; Escape closes the menu.
 - Text contrast at least 4.5:1 in both themes. Respect `prefers-reduced-motion`.
 - Links that open a new tab include `rel="noopener noreferrer"` and sr-only "(opens in a new tab)".
-- axe runs on every page in both themes; it must report zero violations.
+- axe (WCAG 2.0 to 2.2 A and AA tags, including target size) runs on every sitemap page in both themes; it must report zero violations. `tests/e2e/site.spec.js` checks landmarks on every page: one header, primary nav, main (`#main`), footer, and h1, and a distinct label on every `<nav>`.
+- Automated checks do not prove conformance. Before claiming WCAG 2.2 AA for a change, also test it with the keyboard only and with a screen reader (NVDA or VoiceOver).
 
 ## SEO
 
@@ -64,7 +67,9 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - Use `breadcrumbs:` front matter for the breadcrumb trail and its BreadcrumbList JSON-LD. WebSite and Organization JSON-LD appear on the home page only. Do not add Product, Review, or rating markup.
 - Pages that should not be indexed set `noindex: true`; they are excluded from the sitemap automatically.
 - Moved URLs get a 301 in `_redirects`. Do not create thin or empty category pages.
-- `node scripts/check-site.mjs` enforces these rules.
+- Internal links point at final URLs, never at a `_redirects` source. Link text describes the destination; no "click here" or "read more".
+- Every sitemap page must have at least one internal link from another page. The footer links to `/sitemap/`, the human-readable site map.
+- `node scripts/check-site.mjs` enforces these rules: titles, descriptions, canonicals, `og:url`, single meta tags, headings, links, link text, redirect links, orphan pages, images, JSON-LD types and breadcrumbs, sitemap, robots.txt, `llms.txt`, and that `docs/openapi.json` matches the error codes and response fields the code returns.
 
 ## Security
 
@@ -98,7 +103,9 @@ npx playwright test
 ## Documentation
 
 - Keep README.md, docs/, and this file consistent with the code in the same change.
-- User-facing docs live in `docs/` and are published under `/docs/`.
+- User-facing docs live in `docs/` and are published under `/docs/`. List each one in `_data/docs.yml`, in reading order; the docs index, previous/next links, the site map, and `llms.txt` read it.
+- `llms.txt` (template at the repository root) is generated from `_data/`. Keep it to public pages and data. Never list endpoints, tools, or integrations that do not exist.
+- `docs/openapi.json` describes `/api/diagnose` and `/api/health`. Update it in the same change as any API behavior change; the site check fails when they drift.
 - Record notable changes in CHANGELOG.md.
 
 ## Deployment (Cloudflare Pages)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: the provider directory overflowed the page by 116 px at 1024 px wide (status badges could not wrap), and the desktop navigation overflowed by 4 px with text at 200%. The directory table now sits in a labelled, keyboard-scrollable region for enlarged text.
+- The home page no longer claims diagnostics report TLS, protocol, and timing on every deployment. Category counts are announced as "N providers".
+- Added `/llms.txt` and `/docs/openapi.json` (OpenAPI 3.1 for the diagnostics API), both generated from or checked against the code, and a human-readable site map at `/sitemap/`, linked from the footer.
+- Documentation: one ordered list in `_data/docs.yml` drives the docs index, new previous/next links, the site map, and `llms.txt`. Page titles now match their index labels.
+- CSS: type scale and spacing tokens replace raw values. The smallest text is now 13 px (was 11.2 px on comparison flags).
+- Checks: the site check now fails on orphan pages, links to redirected URLs, generic or empty link text, unexpected JSON-LD types, `og:url` mismatches, invalid `llms.txt` links, and OpenAPI drift. Browser tests cover 12 viewports, every sitemap page at 320 and 1280 px, clipped text, 200% text, landmarks on every page, route availability, and navigation state.
 - Fixed the Cloudflare Pages build: quoted a YAML flow item in `_data/providers.yml` that the Pages YAML parser rejected, and added `scripts/pages-build.sh` as the build command so Pages validates data and SEO before publishing.
 - Workflows: actions pinned to commit SHAs, timeouts, `persist-credentials: false`, Node version from `.node-version`.
 - Diagnostics now work on Cloudflare Pages: Pages Functions in `functions/api/` serve `/api/diagnose` and `/api/health` using `fetch()` and DNS over HTTPS, with the same URL, IP, redirect, Origin, body size, and rate limit checks as the Node server. TLS, HTTP version, server address, and connection timings are reported as not measured there. The IP, target, and header modules no longer import Node built-ins, so both runtimes share them.

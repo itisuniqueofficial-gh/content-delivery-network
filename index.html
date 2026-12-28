@@ -32,7 +32,7 @@ description: Compare CDN providers by verified features, build CDN URLs, run del
     <ul class="tool-grid">
       <li><h3><a href="{{ '/compare/' | relative_url }}">Compare providers</a></h3><p>Put up to 5 providers side by side. Differences are highlighted and the table can be copied.</p></li>
       <li><h3><a href="{{ '/url-builder/' | relative_url }}">URL builder</a></h3><p>Generate public CDN URLs for npm, GitHub, and cdnjs libraries, or map your own origin path to a CDN hostname.</p></li>
-      <li><h3><a href="{{ '/diagnostics/' | relative_url }}">Diagnostics</a></h3><p>Fetch a public URL from our server and inspect status, redirects, cache headers, TLS, protocol, and timing.</p></li>
+      <li><h3><a href="{{ '/diagnostics/' | relative_url }}">Diagnostics</a></h3><p>Fetch a public URL and inspect its status, redirects, response headers, and cache signals.</p></li>
       <li><h3><a href="{{ '/library/' | relative_url }}">Self-hosted library</a></h3><p>Versioned open-source files served from this domain, with copyable URLs and snippets.</p></li>
     </ul>
   </section>
@@ -43,7 +43,7 @@ description: Compare CDN providers by verified features, build CDN URLs, run del
       {% for c in site.data.provider_categories %}
       {% assign inc = providers | where: 'category', c.slug %}
       <li>
-        <h3><a href="{{ '/providers/' | relative_url }}?category={{ c.slug }}">{{ c.name }}</a> <span class="count">{{ inc | size }}</span></h3>
+        <h3><a href="{{ '/providers/' | relative_url }}?category={{ c.slug }}">{{ c.name }}</a> <span class="count">{{ inc | size }}<span class="sr-only"> providers</span></span></h3>
         <p>{{ c.description }}</p>
       </li>
       {% endfor %}

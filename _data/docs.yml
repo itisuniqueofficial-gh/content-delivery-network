@@ -1,0 +1,17 @@
+# Documentation pages in reading order. The docs index, previous/next links, the site map,
+# and llms.txt read this list. Add a page here when you add a file under docs/.
+- title: Provider data
+  url: /docs/provider-data/
+  summary: How provider facts are stored, what "Not verified" means, and how to update an entry.
+- title: Diagnostics API
+  url: /docs/diagnostics-api/
+  summary: Endpoints, request and response format, limits, error codes, and the SSRF protections.
+- title: Self-hosted library mapping
+  url: /docs/cdn-mapping/
+  summary: How files under /cdn/ map to public URLs and versions.
+- title: Add a library
+  url: /docs/add-new-cdn/
+  summary: Steps to add a new versioned file set to the self-hosted library.
+- title: Update a library version
+  url: /docs/update-version/
+  summary: Add a new version without breaking existing URLs.

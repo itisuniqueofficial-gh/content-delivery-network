@@ -1,0 +1,42 @@
+---
+layout: null
+permalink: /llms.txt
+---
+# {{ site.title }}
+
+> {{ site.description }}
+
+This site is a static Jekyll build served by Cloudflare Pages. Every page is plain HTML and readable without JavaScript. Provider facts come from public vendor documentation; values that are not confirmed are shown as "Not verified". The site publishes no prices, benchmarks, rankings, or uptime figures.
+
+## Tools
+
+- [Provider directory]({{ '/providers/' | absolute_url }}): {{ site.data.providers.size }} CDN and delivery services with search, filters, and sorting.
+- [Compare providers]({{ '/compare/' | absolute_url }}): side-by-side comparison of 2 to 5 providers, for example {{ '/compare/?p=cloudflare,fastly,jsdelivr' | absolute_url }}.
+- [URL builder]({{ '/url-builder/' | absolute_url }}): builds file URLs for public library CDNs (jsDelivr, cdnjs, unpkg, esm.sh, Statically) and this site's library.
+- [Diagnostics]({{ '/diagnostics/' | absolute_url }}): inspects a public URL and reports status, redirects, headers, and cache signals.
+- [Self-hosted library]({{ '/library/' | absolute_url }}): {{ site.data.cdns.size }} versioned open-source files under /cdn/. Version folders are never overwritten.
+
+## Documentation
+{% for doc in site.data.docs %}
+- [{{ doc.title }}]({{ doc.url | absolute_url }}): {{ doc.summary }}
+{%- endfor %}
+
+## Machine-readable data
+
+- [Provider dataset (JSON)]({{ '/data/providers.json' | absolute_url }}): the same data as the provider pages.
+- [Diagnostics API (OpenAPI 3.1)]({{ '/docs/openapi.json' | absolute_url }}): POST /api/diagnose and GET /api/health. Same-origin browser use; rate limited.
+- [XML sitemap]({{ '/sitemap.xml' | absolute_url }})
+
+## Providers
+{% for cat in site.data.provider_categories %}{% assign in_cat = site.data.providers | where: 'category', cat.slug | sort: 'name' %}{% if in_cat.size > 0 %}
+### {{ cat.name }}
+{% for p in in_cat %}
+- [{{ p.name }}]({{ '/providers/' | append: p.slug | append: '/' | absolute_url }}){% if p.status == 'discontinued' %} (discontinued){% endif %}: {{ p.summary }}
+{%- endfor %}
+{% endif %}{% endfor %}
+## Optional
+
+- [About]({{ '/about/' | absolute_url }})
+- [FAQ]({{ '/faq/' | absolute_url }})
+- [Registry status]({{ '/status/' | absolute_url }})
+- [Site map]({{ '/sitemap/' | absolute_url }})

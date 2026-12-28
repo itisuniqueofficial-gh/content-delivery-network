@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { CORE_PAGES, PROVIDER_PAGES } from './pages.js';
+import { ALL_PAGES, PROVIDER_PAGES } from './pages.js';
 
-const PAGES = [...new Set([...CORE_PAGES, ...PROVIDER_PAGES])];
+const PAGES = [...new Set([...ALL_PAGES, ...PROVIDER_PAGES])];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 for (const theme of ['light', 'dark']) {

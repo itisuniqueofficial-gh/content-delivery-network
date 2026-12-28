@@ -40,6 +40,7 @@ nav: /providers/
     <a class="btn btn-sm" href="{{ '/compare/' | relative_url }}" data-compare-link aria-disabled="true">Compare selected (<span data-selected-count>0</span>)</a>
   </div>
 
+  <div class="table-scroll" data-scroll-container role="region" aria-label="Provider directory table" tabindex="0">
   <table class="dir-table" data-directory-table>
     <caption class="sr-only">CDN providers and verified capabilities</caption>
     <thead>
@@ -72,6 +73,7 @@ nav: /providers/
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <div class="empty" data-empty hidden>
     <p><strong>No providers match these filters.</strong></p>
     <p>Remove a filter or search for a different term.</p>

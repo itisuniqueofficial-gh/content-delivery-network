@@ -2,8 +2,8 @@
 layout: page
 breadcrumbs:
   - { title: Documentation, url: /docs/ }
-title: Update CDN Version
-description: How to add new local CDN versions while keeping existing versions stable.
+title: Update a library version
+description: How to add a new version of a self-hosted library file while keeping every existing version URL stable.
 permalink: /docs/update-version/
 ---
 ## Version Update Workflow

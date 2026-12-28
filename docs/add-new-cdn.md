@@ -2,8 +2,8 @@
 layout: page
 breadcrumbs:
   - { title: Documentation, url: /docs/ }
-title: Add New CDN
-description: How to add a new local CDN library without duplicating cards or breaking old URLs.
+title: Add a library
+description: How to add a new versioned file set to the self-hosted library without duplicating entries or breaking existing URLs.
 permalink: /docs/add-new-cdn/
 ---
 ## Steps
