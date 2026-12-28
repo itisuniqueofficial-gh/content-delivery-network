@@ -143,7 +143,7 @@ Pages compiles `functions/` into a Worker on every build and routes only `/api/*
 - **Diagnostics report "not reachable" on Pages:** check that the deployment log lists compiled Functions, and that `/api/health` returns `{"status":"ok","runtime":"edge"}`.
 - **TLS, HTTP version, or timings show "Not measured":** expected on Pages; run the Node server for those fields.
 - **"This page could not finish loading"** means a page module failed to import. The usual cause is a browser holding JavaScript from two deployments. `/assets/*` is served with `Cache-Control: public, no-cache`, so browsers revalidate with the ETag (a 304 when unchanged) and cannot mix versions. Two zone Cache Rules scoped to `cdn.itisuniqueofficial.com` make that header win over the zone's 4-hour Browser Cache TTL. They also skip the zone edge cache outside `/cdn/`, because Pages caches assets itself and the zone cache served stale files after deploys. Do not remove them. A browser that cached files before this change needs one hard refresh (Ctrl+Shift+R).
-- **Console errors about `static.cloudflareinsights.com`:** zone-wide Cloudflare Web Analytics injects a beacon that the CSP blocks. Exclude this hostname in Web Analytics, or turn off automatic setup. Do not relax the CSP.
+- **Console errors about `static.cloudflareinsights.com` or an inline `__CF$cv$params` script:** Cloudflare's zone-wide Web Analytics and JavaScript Detections inject scripts that the CSP blocks. HTML is served with `Cache-Control: ... no-transform`, which stops both injections for this site only, and a Configuration Rule (`disable_rum`) on `cdn.itisuniqueofficial.com` turns off Web Analytics here. Do not relax the CSP.
 
 ## Security
 
