@@ -1,7 +1,7 @@
-import dns from 'node:dns/promises';
-import net from 'node:net';
+// Runtime-neutral: shared by the Node server and the Cloudflare Pages Function. The resolver is
+// always passed in (system DNS in Node, DNS over HTTPS at the edge).
 import { ApiError } from './errors.js';
-import { isBlockedAddress } from './ip.js';
+import { isBlockedAddress, isIP, isIPv6 } from './ip.js';
 
 export const ALLOWED_PORTS = new Set([80, 443]);
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.home.arpa', '.lan', '.intranet', '.corp'];
@@ -28,7 +28,7 @@ export function parseTarget(input, allowedPorts = ALLOWED_PORTS) {
   const port = url.port ? Number(url.port) : url.protocol === 'https:' ? 443 : 80;
   if (!allowedPorts.has(port)) throw new ApiError(400, 'invalid_url', 'Only ports 80 and 443 are allowed.');
   const host = hostnameOf(url);
-  if (!net.isIP(host)) {
+  if (!isIP(host)) {
     const lower = host.toLowerCase();
     if (!lower.includes('.') || BLOCKED_SUFFIXES.some((s) => lower.endsWith(s))) {
       throw new ApiError(403, 'blocked_target', 'That hostname is not a public internet name.');
@@ -51,24 +51,24 @@ export function hostnameOf(url) {
  */
 
 /** @type {Resolver} */
-export async function systemResolver(host) {
-  const results = await dns.lookup(host, { all: true, verbatim: true });
-  return results.map((r) => ({ address: r.address, family: /** @type {4 | 6} */ (r.family) }));
+async function noResolver() {
+  throw new Error('No resolver configured.');
 }
 
 /**
  * Resolve a hostname and return an address that is safe to contact. Every resolved address must
  * be allowed. If any record points to a blocked range, the whole name is rejected.
  * @param {URL} url
- * @param {{ resolver?: Resolver, isBlocked?: (ip: string) => boolean }} [options]
+ * @param {{ resolver?: Resolver, isBlocked?: (ip: string) => boolean }} [options] Without a resolver,
+ *   only IP literals can be checked; hostnames fail closed.
  * @returns {Promise<Resolved>}
  */
-export async function resolveSafe(url, { resolver = systemResolver, isBlocked = isBlockedAddress } = {}) {
+export async function resolveSafe(url, { resolver = noResolver, isBlocked = isBlockedAddress } = {}) {
   const host = hostnameOf(url);
   /** @type {Resolved[]} */
   let records;
-  if (net.isIP(host)) {
-    records = [{ address: host, family: net.isIPv6(host) ? 6 : 4 }];
+  if (isIP(host)) {
+    records = [{ address: host, family: isIPv6(host) ? 6 : 4 }];
   } else {
     try {
       records = await resolver(host);

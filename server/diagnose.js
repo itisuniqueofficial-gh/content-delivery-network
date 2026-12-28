@@ -4,12 +4,12 @@ import net from 'node:net';
 import tls from 'node:tls';
 import { analyzeCache } from './cache-analysis.js';
 import { ApiError } from './errors.js';
+import { sanitizeHeaders } from './headers.js';
 import { isBlockedAddress } from './ip.js';
-import { ALLOWED_PORTS, hostnameOf, parseTarget, resolveSafe, systemResolver } from './target.js';
+import { systemResolver } from './system-resolver.js';
+import { ALLOWED_PORTS, hostnameOf, parseTarget, resolveSafe } from './target.js';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-const MAX_HEADER_VALUE = 1000;
-const MAX_HEADERS = 100;
 
 /**
  * @typedef {import('./target.js').Resolver} Resolver
@@ -63,23 +63,6 @@ function toApiError(error) {
     return new ApiError(502, 'upstream_error', `The TLS certificate could not be verified (${code}).`);
   }
   return new ApiError(502, 'upstream_error', 'The request failed.');
-}
-
-/**
- * @param {Record<string, string | string[] | number | undefined>} raw
- * @returns {Record<string, string>}
- */
-function sanitizeHeaders(raw) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  for (const [name, value] of Object.entries(raw)) {
-    if (name.startsWith(':') || value === undefined) continue;
-    if (Object.keys(out).length >= MAX_HEADERS) break;
-    const lower = name.toLowerCase();
-    const text = Array.isArray(value) ? value.join(', ') : String(value);
-    out[lower] = lower === 'set-cookie' ? '[redacted]' : text.slice(0, MAX_HEADER_VALUE);
-  }
-  return out;
 }
 
 /**

@@ -1,19 +1,11 @@
 import http from 'node:http';
 import { diagnose } from './diagnose.js';
 import { ApiError } from './errors.js';
+import { API_HEADERS } from './headers.js';
 import { RateLimiter } from './rate-limit.js';
 import { createStaticHandler } from './static.js';
 
 const MAX_BODY_BYTES = 2048;
-
-/** Headers for API responses. Static files get theirs from the _headers file. */
-const API_HEADERS = {
-  'cache-control': 'no-store',
-  'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
-  'referrer-policy': 'no-referrer',
-  'cross-origin-resource-policy': 'same-site',
-};
 
 /**
  * @typedef {ReturnType<typeof import('./config.js').loadConfig>} Config

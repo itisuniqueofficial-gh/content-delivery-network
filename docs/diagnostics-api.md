@@ -5,7 +5,12 @@ description: Reference for the diagnostics API, including request format, respon
 breadcrumbs:
   - { title: Documentation, url: /docs/ }
 ---
-The diagnostics API is a small Node.js service in `server/`. It runs next to the static site (same origin) or elsewhere (set `diagnostics_api` in `_config.yml`).
+The diagnostics API has two runtimes with the same endpoints, request format, and response format:
+
+- **Cloudflare Pages Function** (`functions/`, `edge/`), which serves the production site. It runs on the same origin as the site.
+- **Node.js server** (`server/`), in the Docker image. It runs next to the static site (same origin) or elsewhere (set `diagnostics_api` in `_config.yml`).
+
+The Pages Function uses `fetch()`, which does not expose the connection. It returns `null` for `protocol`, `tls`, `address`, `timing.dnsMs`, `timing.connectMs`, and `timing.tlsMs`, and its responses include `"runtime": "edge"`. It checks hostnames only; IP-address URLs get `400 invalid_url`.
 
 ## POST /api/diagnose
 
@@ -19,7 +24,7 @@ Response (200): `ok`, `finalUrl`, `status`, `protocol` (`h2` or `http/1.1`), `ht
 
 ## GET /api/health
 
-Returns `{ "status": "ok" }`. The diagnostics page uses it to detect whether the service is deployed.
+Returns `{ "status": "ok" }` from the Node server and `{ "status": "ok", "runtime": "edge" }` from the Pages Function. The diagnostics page uses it to detect whether the service is deployed and which fields it can measure.
 
 ## Errors
 
@@ -35,10 +40,10 @@ Returns `{ "status": "ok" }`. The diagnostics page uses it to detect whether the
 ## Protections
 
 - Only ports 80 and 443 and the `http` and `https` schemes.
-- Each hostname is resolved by the server, every returned address is checked against blocked ranges, and the connection is pinned to the checked address. This prevents DNS rebinding between check and connect.
+- Each hostname is resolved, and every returned address is checked against blocked ranges. The Node server resolves with the system resolver and pins the connection to the checked address, which prevents DNS rebinding between check and connect. The Pages Function resolves A and AAAA records over DNS over HTTPS (`cloudflare-dns.com`). Workers cannot pin connections, but Cloudflare's edge refuses `fetch()` to private, loopback, link-local, and internal Cloudflare addresses and to IP literals, so a DNS change after the check cannot reach an internal address.
 - Redirects are followed manually, up to 5, and each destination is validated again.
 - Fixed connect and total timeouts. The body is never downloaded.
-- Per-client rate limit with `Retry-After`.
+- Per-client rate limit with `Retry-After`. On Pages, the in-memory limit (20 per minute) applies per Workers isolate, and a zone WAF rule blocks more than 5 requests per 10 seconds per client on `/api/diagnose`.
 - Request bodies are size-limited, and responses carry no-store caching and security headers.
 - URLs and results are not logged or stored.
 

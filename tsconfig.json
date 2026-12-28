@@ -11,6 +11,6 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["assets/js/**/*.js", "server/**/*.js", "tests/unit/**/*.js", "tests/api/**/*.js", "scripts/**/*.mjs"],
+  "include": ["assets/js/**/*.js", "server/**/*.js", "edge/**/*.js", "functions/**/*.js", "tests/unit/**/*.js", "tests/api/**/*.js", "scripts/**/*.mjs"],
   "exclude": ["assets/js/theme-init.js"]
 }

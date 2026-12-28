@@ -58,10 +58,13 @@ exclude:
   - vendor
   - scripts
   - server
+  - edge
+  - functions
   - tests
   - .github
   - .serena
   - .bundle
+  - .wrangler
   - test-results
   - playwright-report
 include:
