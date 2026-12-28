@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: pages could show "This page could not finish loading" after a deploy, when the browser held an old library module next to a new page module. The zone's 4-hour Browser Cache TTL overrode the 1-hour header, and a normal reload does not revalidate subresources. `/assets/*` now uses `Cache-Control: public, no-cache` (ETag revalidation). Zone Cache Rules scoped to this hostname respect origin headers and leave caching outside `/cdn/` to Pages.
 - Fixed: on the diagnostics page, a long unbreakable header value (such as Cloudflare's `report-to`) widened the whole page by over 1,200 px. `.spec` tables now use fixed layout with `overflow-wrap: anywhere`. The response headers table is monospace, has a bounded name column, and stacks name above value below 40rem. A Playwright test renders a report with long values at all 12 viewports.
 - Fixed: the provider directory overflowed the page by 116 px at 1024 px wide (status badges could not wrap), and the desktop navigation overflowed by 4 px with text at 200%. The directory table now sits in a labelled, keyboard-scrollable region for enlarged text.
 - The home page no longer claims diagnostics report TLS, protocol, and timing on every deployment. Category counts are announced as "N providers".
