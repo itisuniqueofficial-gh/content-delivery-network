@@ -1,0 +1,19 @@
+{%- comment -%} Previous and next links for pages listed in _data/docs.yml. {%- endcomment -%}
+{%- assign docs = site.data.docs -%}
+{%- for doc in docs -%}
+  {%- if doc.url == page.url -%}
+    {%- assign prev_index = forloop.index0 | minus: 1 -%}
+    {%- assign next_index = forloop.index0 | plus: 1 -%}
+<nav class="pager" aria-label="Documentation pages">
+  <ul>
+    {%- if prev_index >= 0 %}{% assign prev = docs[prev_index] %}
+    <li class="pager-prev"><a href="{{ prev.url | relative_url }}" rel="prev"><span class="pager-label">Previous</span> {{ prev.title }}</a></li>
+    {%- endif %}
+    <li class="pager-all"><a href="{{ '/docs/' | relative_url }}">All documentation</a></li>
+    {%- if next_index < docs.size %}{% assign next = docs[next_index] %}
+    <li class="pager-next"><a href="{{ next.url | relative_url }}" rel="next"><span class="pager-label">Next</span> {{ next.title }}</a></li>
+    {%- endif %}
+  </ul>
+</nav>
+  {%- endif -%}
+{%- endfor -%}

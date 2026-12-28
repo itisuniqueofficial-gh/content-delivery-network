@@ -6,9 +6,15 @@ lead: How the tools work, what the data means, and how to contribute.
 breadcrumbs: []
 ---
 <ul class="doc-list">
-  <li><h2><a href="{{ '/docs/provider-data/' | relative_url }}">Provider data</a></h2><p>How provider facts are stored, what "Not verified" means, and how to update an entry.</p></li>
-  <li><h2><a href="{{ '/docs/diagnostics-api/' | relative_url }}">Diagnostics API</a></h2><p>Endpoints, request and response format, limits, and the SSRF protections.</p></li>
-  <li><h2><a href="{{ '/docs/cdn-mapping/' | relative_url }}">Self-hosted library mapping</a></h2><p>How files under <code>/cdn/</code> map to public URLs and versions.</p></li>
-  <li><h2><a href="{{ '/docs/add-new-cdn/' | relative_url }}">Add a library</a></h2><p>Steps to add a new versioned file set to the self-hosted library.</p></li>
-  <li><h2><a href="{{ '/docs/update-version/' | relative_url }}">Update a library version</a></h2><p>Add a new version without breaking existing URLs.</p></li>
+  {%- for doc in site.data.docs %}
+  <li><h2><a href="{{ doc.url | relative_url }}">{{ doc.title }}</a></h2><p>{{ doc.summary }}</p></li>
+  {%- endfor %}
+</ul>
+
+<h2>Machine-readable resources</h2>
+<ul>
+  <li><a href="{{ '/docs/openapi.json' | relative_url }}">OpenAPI 3.1 description of the diagnostics API</a> (<code>/docs/openapi.json</code>)</li>
+  <li><a href="{{ '/data/providers.json' | relative_url }}">Provider dataset as JSON</a> (<code>/data/providers.json</code>), generated from the same data as the provider pages</li>
+  <li><a href="{{ '/llms.txt' | relative_url }}">Site summary for AI tools</a> (<code>/llms.txt</code>)</li>
+  <li><a href="{{ '/sitemap.xml' | relative_url }}">XML sitemap</a> for search engines, and the <a href="{{ '/sitemap/' | relative_url }}">site map</a> for people</li>
 </ul>

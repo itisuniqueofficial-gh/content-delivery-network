@@ -1,0 +1,51 @@
+---
+layout: page
+title: Site map
+description: Every section of the CDN Directory in one place, including provider pages by category, tools, the self-hosted library, and documentation.
+lead: Every section and page of this site, grouped by purpose.
+permalink: /sitemap/
+breadcrumbs: []
+---
+<div class="sitemap-groups">
+  <section aria-labelledby="sm-tools">
+    <h2 id="sm-tools">Sections and tools</h2>
+    <ul>
+      <li><a href="{{ '/' | relative_url }}">Home</a></li>
+      {%- for item in site.data.footer %}{% unless item.url == page.url %}
+      <li><a href="{{ item.url | relative_url }}">{{ item.label }}</a></li>
+      {%- endunless %}{% endfor %}
+    </ul>
+  </section>
+  <section aria-labelledby="sm-docs">
+    <h2 id="sm-docs">Documentation</h2>
+    <ul>
+      <li><a href="{{ '/docs/' | relative_url }}">Documentation index</a></li>
+      {%- for doc in site.data.docs %}
+      <li><a href="{{ doc.url | relative_url }}">{{ doc.title }}</a></li>
+      {%- endfor %}
+    </ul>
+  </section>
+  <section aria-labelledby="sm-library">
+    <h2 id="sm-library">Self-hosted library</h2>
+    <ul>
+      <li><a href="{{ '/library/' | relative_url }}">All library files</a></li>
+      {%- for c in site.data.categories %}
+      <li><a href="{{ '/library/' | append: c.slug | append: '/' | relative_url }}">{{ c.name }}</a></li>
+      {%- endfor %}
+    </ul>
+  </section>
+  <section aria-labelledby="sm-providers">
+    <h2 id="sm-providers">Providers by category</h2>
+    {%- for cat in site.data.provider_categories %}
+    {%- assign in_cat = site.data.providers | where: 'category', cat.slug | sort: 'name' %}
+    {%- if in_cat.size > 0 %}
+    <h3>{{ cat.name }}</h3>
+    <ul>
+      {%- for p in in_cat %}
+      <li><a href="{{ '/providers/' | append: p.slug | append: '/' | relative_url }}">{{ p.name }}</a>{% if p.status == 'discontinued' %} (discontinued){% endif %}</li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+    {%- endfor %}
+  </section>
+</div>

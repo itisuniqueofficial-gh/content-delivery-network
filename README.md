@@ -80,17 +80,28 @@ No secrets are required.
 
 ## API
 
-`POST /api/diagnose` with `{"url": "https://..."}` and `GET /api/health`. The full reference, error codes, and protections are in [docs/diagnostics-api.md](docs/diagnostics-api.md) (published at `/docs/diagnostics-api/`). The provider dataset is published as JSON at `/data/providers.json`.
+`POST /api/diagnose` with `{"url": "https://..."}` and `GET /api/health`. The full reference, error codes, and protections are in [docs/diagnostics-api.md](docs/diagnostics-api.md) (published at `/docs/diagnostics-api/`), and as OpenAPI 3.1 at `/docs/openapi.json`. The provider dataset is published as JSON at `/data/providers.json`.
+
+## Navigation, SEO, and AI-facing files
+
+- **Navigation:** primary navigation (`_data/navigation.yml`) marks the current section, including on provider pages. Nested pages have breadcrumbs with BreadcrumbList JSON-LD. Documentation pages have previous/next links in the order of `_data/docs.yml`. The footer (`_data/footer.yml`) links every section and the [site map](https://cdn.itisuniqueofficial.com/sitemap/).
+- **SEO:** each page has its own title, description, canonical, Open Graph and Twitter tags (`_includes/head.html`). `sitemap.xml` is generated from all pages without `noindex: true`. `robots.txt` blocks only `/api/`. WebSite and Organization JSON-LD appear on the home page only.
+- **AI tools:** `/llms.txt` is generated from `_data/` and lists the tools, documentation, machine-readable data, and every provider. `/docs/openapi.json` describes the diagnostics API.
+
+## Quality standards
+
+- **Responsive:** mobile first, breakpoints 40rem, 62rem, and 120rem, minimum width 320 px. Type and spacing use the `--fs-*` and `--space-*` tokens in `assets/css/main.css`.
+- **Accessibility:** target WCAG 2.2 AA. Semantic landmarks, a skip link, visible 3 px focus, labelled controls, text errors with `aria-invalid`, live regions for status, and reduced-motion support. Automated checks do not replace keyboard and screen-reader testing.
 
 ## Testing
 
 ```bash
 ruby scripts/validate-local-cdn.rb    # library registry: files exist, URLs map, versions
 ruby scripts/validate-providers.rb    # provider schema, tri-state values, links, discontinued rules
-npm run build && node scripts/check-site.mjs   # titles, descriptions, canonicals, headings, links, images, JSON-LD, sitemap
+npm run build && node scripts/check-site.mjs   # metadata, headings, links, orphans, redirects, JSON-LD, sitemap, robots, llms.txt, OpenAPI
 npm run lint && npm run typecheck     # ESLint and TypeScript checkJs
 npm test                              # unit and API tests (SSRF, redirects, TLS, rate limits, static server)
-npx playwright test                   # workflows, copy buttons, axe WCAG 2.2 AA in both themes, 7 viewports
+npx playwright test                   # workflows, navigation, routes, landmarks, axe in both themes, 12 viewports, 200% text
 node scripts/lighthouse.mjs           # Lighthouse budget on key pages
 node scripts/check-links.mjs          # external vendor links (network; weekly in CI)
 ```

@@ -1,45 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { CORE_PAGES, VIEWPORTS } from './pages.js';
+import { auditLayout } from './layout-audit.js';
+import { ALL_PAGES, CORE_PAGES, VIEWPORTS } from './pages.js';
+
+/** @param {ReturnType<typeof auditLayout>} report */
+function expectClean(report) {
+  expect(report.overflowX, 'horizontal page overflow in px').toBeLessThanOrEqual(0);
+  expect(report.outside, 'elements extending past the viewport').toEqual([]);
+  expect(report.clippedText, 'text clipped by a non-scrolling container').toEqual([]);
+  expect(report.overlaps, 'overlapping interactive controls').toEqual([]);
+}
 
 for (const viewport of VIEWPORTS) {
   test.describe(`${viewport.name} ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
     for (const path of CORE_PAGES) {
-      test(`no overflow or overlap on ${path}`, async ({ page }) => {
+      test(`no overflow, clipping, or overlap on ${path}`, async ({ page }) => {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
-        const report = await page.evaluate(() => {
-          const doc = document.documentElement;
-          const overflowX = doc.scrollWidth - doc.clientWidth;
-          /** @type {string[]} */
-          const clipped = [];
-          for (const el of document.querySelectorAll('body *')) {
-            const rect = el.getBoundingClientRect();
-            const style = getComputedStyle(el);
-            if (rect.width === 0 || style.visibility === 'hidden' || !el.checkVisibility() || el.closest('.sr-only, pre')) continue;
-            if (rect.right > doc.clientWidth + 1 || rect.left < -1) clipped.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 80));
-          }
-          // Interactive controls must not overlap each other.
-          const controls = [...document.querySelectorAll('a, button, input, select, summary')]
-            .filter((el) => !el.closest('.sr-only') && el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
-            .map((el) => ({ el, r: el.getBoundingClientRect() }));
-          /** @type {string[]} */
-          const overlaps = [];
-          for (let i = 0; i < controls.length; i += 1) {
-            for (let j = i + 1; j < controls.length; j += 1) {
-              const a = controls[i]; const b = controls[j];
-              if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-              const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-              const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-              if (x > 2 && y > 2) overlaps.push(`${a.el.textContent?.trim().slice(0, 30)} / ${b.el.textContent?.trim().slice(0, 30)}`);
-            }
-          }
-          return { overflowX, clipped: clipped.slice(0, 5), overlaps: overlaps.slice(0, 5) };
-        });
-        expect(report.overflowX, 'horizontal page overflow in px').toBeLessThanOrEqual(0);
-        expect(report.clipped, 'elements extending past the viewport').toEqual([]);
-        expect(report.overlaps, 'overlapping interactive controls').toEqual([]);
+        expectClean(await page.evaluate(auditLayout));
       });
     }
 
@@ -69,3 +48,34 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+// Every page in the sitemap, at the narrowest supported width and a common laptop width.
+for (const viewport of VIEWPORTS.filter((v) => v.width === 320 || v.width === 1280)) {
+  test.describe(`all pages at ${viewport.width}px`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+    for (const path of ALL_PAGES.filter((p) => !CORE_PAGES.includes(p))) {
+      test(`no overflow, clipping, or overlap on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        expectClean(await page.evaluate(auditLayout));
+      });
+    }
+  });
+}
+
+// WCAG 1.4.4: text resized to 200% must not cause loss of content or page-level overflow.
+test.describe('text at 200%', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  for (const path of CORE_PAGES) {
+    test(`no overflow or clipping on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      // CSSOM changes are allowed by the CSP; an injected <style> tag is not.
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForLoadState('networkidle');
+      const report = await page.evaluate(auditLayout);
+      expect(report.overflowX, 'horizontal page overflow in px').toBeLessThanOrEqual(0);
+      expect(report.outside, 'elements extending past the viewport').toEqual([]);
+      expect(report.clippedText, 'text clipped by a non-scrolling container').toEqual([]);
+    });
+  }
+});

@@ -2,8 +2,8 @@
 layout: page
 breadcrumbs:
   - { title: Documentation, url: /docs/ }
-title: CDN Mapping
-description: Local CDN folder structure, URL generation, versioning, and validation rules.
+title: Self-hosted library mapping
+description: How files under /cdn/ are organized, how their public URLs and versions are generated, and which validation rules apply.
 permalink: /docs/cdn-mapping/
 ---
 ## URL Mapping
