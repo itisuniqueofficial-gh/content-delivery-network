@@ -342,6 +342,40 @@ test.describe('pages and SEO behaviour', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // Reproduces a real report: a browser held lib/diagnostics.js from before describeTls existed.
+  const STALE_LIB = 'export function validateInput() { return { ok: false }; }\nexport function formatMs() { return ""; }\nexport function reportToText() { return ""; }\n';
+
+  test('a stale cached module is refreshed and the page recovers after one reload', async ({ page }) => {
+    let refreshed = false;
+    let loads = 0;
+    await page.route('**/assets/js/lib/diagnostics.js', async (route) => {
+      // The recovery re-downloads the file with fetch(..., { cache: 'reload' }), which refreshes
+      // the browser cache. After that, the module load gets the current file.
+      if (route.request().resourceType() === 'fetch') refreshed = true;
+      if (!refreshed) return route.fulfill({ status: 200, contentType: 'text/javascript', body: STALE_LIB });
+      return route.continue();
+    });
+    page.on('load', () => { loads += 1; });
+    await page.goto('/diagnostics/');
+    await expect(page.locator('[data-service-status]')).not.toHaveText(/^Checking/);
+    expect(refreshed, 'the module was re-downloaded past the cache').toBe(true);
+    expect(loads, 'exactly one automatic reload').toBe(2);
+    await expect(page.locator('[data-load-error]')).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('asset-refresh-attempted'))).toBeNull();
+  });
+
+  test('a module that stays broken shows one error instead of reloading forever', async ({ page }) => {
+    let loads = 0;
+    await page.route('**/assets/js/lib/diagnostics.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: STALE_LIB }));
+    page.on('load', () => { loads += 1; });
+    await page.goto('/diagnostics/');
+    const alert = page.getByRole('alert').filter({ hasText: 'could not finish loading' });
+    await expect(alert).toHaveCount(1);
+    await page.waitForTimeout(500);
+    expect(loads).toBe(2);
+    await expect(alert).toHaveCount(1);
+  });
+
   test('assets revalidate so a deploy never mixes old and new modules', async ({ request }) => {
     for (const path of ['/assets/js/main.js', '/assets/js/pages/diagnostics.js', '/assets/js/lib/diagnostics.js', '/assets/css/main.css']) {
       const res = await request.get(path);

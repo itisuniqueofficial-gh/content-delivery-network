@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: "Could not load the diagnostics module ... does not provide an export named 'describeTls'" for visitors whose browser still cached an old `lib/diagnostics.js`. When a page module fails to import, the page now re-downloads its scripts and styles past the cache and reloads once. If that fails too, it shows the error, without looping.
 - Fixed: the Web Analytics beacon, which the CSP blocked, is no longer injected on this hostname (Configuration Rule `disable_rum`). Tried and reverted: `no-transform` on HTML, because it also turned off Cloudflare's HTML compression. The Node server now applies `_headers` like Pages: repeated values are joined and `! Name` detaches a header.
 - Fixed: pages could show "This page could not finish loading" after a deploy, when the browser held an old library module next to a new page module. The zone's 4-hour Browser Cache TTL overrode the 1-hour header, and a normal reload does not revalidate subresources. `/assets/*` now uses `Cache-Control: public, no-cache` (ETag revalidation). Zone Cache Rules scoped to this hostname respect origin headers and leave caching outside `/cdn/` to Pages.
 - Fixed: on the diagnostics page, a long unbreakable header value (such as Cloudflare's `report-to`) widened the whole page by over 1,200 px. `.spec` tables now use fixed layout with `overflow-wrap: anywhere`. The response headers table is monospace, has a bounded name column, and stacks name above value below 40rem. A Playwright test renders a report with long values at all 12 viewports.
