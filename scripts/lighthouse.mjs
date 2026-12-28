@@ -23,6 +23,9 @@ const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath
 const failures = [];
 const rows = [];
 try {
+  // Discarded warm-up run: the first audit in a fresh Chrome pays one-time startup and compile
+  // costs that land in TBT of whichever page comes first. Budgets are unchanged.
+  await lighthouse(`http://127.0.0.1:${PORT}/`, { port: chrome.port, output: 'json', logLevel: 'error' });
   for (const path of PAGES) {
     const result = await lighthouse(`http://127.0.0.1:${PORT}${path}`, { port: chrome.port, output: 'json', logLevel: 'error' });
     if (!result) throw new Error(`No Lighthouse result for ${path}`);
