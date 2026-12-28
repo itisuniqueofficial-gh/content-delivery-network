@@ -1,7 +1,7 @@
 ---
 layout: default
 title: CDN diagnostics
-description: Inspect a public URL from our server. See status code, redirects, response headers, cache status, content type, TLS, HTTP protocol, and timing.
+description: Inspect a public URL from our server. See status code, redirects, response headers, cache status, content type, and response time.
 module: diagnostics
 breadcrumbs: []
 ---
@@ -60,6 +60,7 @@ breadcrumbs: []
     <h2 id="lim-title">Limits and what this tool cannot tell you</h2>
     <ul class="plain-list">
       <li>The request comes from one server location. Cache status can differ in other regions.</li>
+      <li>On this site, checks run from Cloudflare's network, so TLS details, HTTP version, server address, and connection timings are not measured. The self-hosted Node.js server reports them.</li>
       <li>HTTP/3 is reported only when the server advertises it in an Alt-Svc header. This tool does not open a QUIC connection.</li>
       <li>The tool reads headers only and discards the response body, so it reports no content checks.</li>
       <li>Requests time out after a fixed limit, and each client may run a limited number of checks per minute.</li>

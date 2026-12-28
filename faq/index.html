@@ -26,4 +26,6 @@ breadcrumbs: []
 <h3>Is the diagnostics HTTP/3 result a real test?</h3>
 <p>No. It reports whether the server advertises HTTP/3 in an Alt-Svc header. It does not open a QUIC connection.</p>
 <h3>Why does the diagnostics page say the service is unavailable?</h3>
-<p>The diagnostics API needs the Node.js server in this repository. A static-only deployment does not include it.</p>
+<p>The diagnostics API runs as a Cloudflare Pages Function on this site, or as the Node.js server in this repository. A static-only deployment without either cannot run checks.</p>
+<h3>Why are TLS details and connection timings not measured?</h3>
+<p>On this site, checks run from Cloudflare's network, which does not expose the TLS handshake, HTTP version, or connection timings. The self-hosted Node.js server in this repository reports them.</p>

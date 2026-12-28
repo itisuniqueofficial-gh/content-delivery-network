@@ -6,7 +6,7 @@ A CDN provider directory and toolset for `https://cdn.itisuniqueofficial.com/`:
 - **Provider pages** with capabilities, integration steps, examples, official links, FAQ, and related providers.
 - **Comparison tool** for 2 to 5 providers, with difference highlighting and copy as Markdown, text, or link.
 - **URL builder** for public library CDNs (jsDelivr, cdnjs, unpkg, esm.sh, Statically), for your own CDN hostname, and for this site's library.
-- **Diagnostics** that fetch a public URL from the server and report status, redirects, headers, cache signals, TLS, protocol, and timing, with SSRF protection.
+- **Diagnostics** that fetch a public URL and report status, redirects, headers, and cache signals, with SSRF protection. The Node server also reports TLS, HTTP version, and connection timing; the Cloudflare Pages Function cannot measure those.
 - **Self-hosted library** of 51 versioned open-source files under `/cdn/`.
 
 Provider facts come from public vendor documentation. Anything not confirmed is stored as `null` and shown as **Not verified**. The site publishes no benchmarks, rankings, or prices.
@@ -24,6 +24,8 @@ assets/js/main.js              Entry: menu, theme, copy buttons, then loads a pa
 assets/js/lib/*.js             Pure logic (filtering, comparison, URL building), unit tested
 assets/js/pages/*.js           DOM wiring per page, loaded by data-module on <body>
 server/                        Node.js server: static files + diagnostics API, no dependencies
+functions/api/                 Cloudflare Pages Functions: /api/diagnose and /api/health
+edge/                          Diagnostics for the Pages Function (fetch + DNS over HTTPS)
 scripts/                       Data validators, site checker, link checker, Lighthouse budget
 tests/unit, tests/api          node:test suites
 tests/e2e                      Playwright: workflows, axe accessibility, responsive layout
@@ -31,7 +33,12 @@ tests/e2e                      Playwright: workflows, axe accessibility, respons
 
 Jekyll renders every page to static HTML, so content is crawlable without JavaScript. JavaScript adds filtering, comparison, the URL builder, diagnostics, and copy buttons. No third-party scripts, fonts, or styles are loaded.
 
-The diagnostics API needs the Node server. On a static-only host (GitHub Pages, Cloudflare Pages without a backend) every page works except diagnostics, which tells the user the service is unavailable.
+The diagnostics API has two runtimes with the same request and response format. Both share the URL, IP, and header checks in `server/target.js`, `server/ip.js`, and `server/headers.js`:
+
+- **Node server** (`server/`, Docker image): raw sockets with the connection pinned to the checked address, so it reports TLS, HTTP version, server address, and DNS, connect, and TLS timings.
+- **Cloudflare Pages Function** (`functions/`, `edge/`): runs in production. It uses `fetch()` and DNS over HTTPS, so those fields are `null` and the page says they are not measured.
+
+On a static-only host (GitHub Pages) every page works except diagnostics, which tells the user the service is unavailable.
 
 ## Requirements
 
@@ -99,7 +106,7 @@ docker run -p 8080:8080 -e TRUST_PROXY=true cdn-directory
 
 Put the container behind a TLS-terminating proxy or CDN. Keep `TRUST_PROXY=false` unless that proxy sets `X-Forwarded-For`.
 
-**Cloudflare Pages (static site, production at `cdn.itisuniqueofficial.com`):** the project uses Cloudflare's native GitHub integration. Do not add a second deployment workflow.
+**Cloudflare Pages (production at `cdn.itisuniqueofficial.com`):** the project uses Cloudflare's native GitHub integration. Do not add a second deployment workflow.
 
 | Setting | Value |
 | --- | --- |
@@ -114,7 +121,7 @@ Put the container behind a TLS-terminating proxy or CDN. Keep `TRUST_PROXY=false
 
 GitHub Actions (`CI`) runs the full test suite (lint, types, unit and API tests, Playwright, axe, Lighthouse) on every push and pull request. Pages builds in parallel and cannot wait for CI, so the repository ruleset "Protect main: require CI" makes every change to `main` go through a pull request whose four CI jobs pass. It also blocks force pushes and deletion of `main`. Repository admins can bypass it for emergencies only. Pull requests get a Pages preview URL; production deploys only from `main`.
 
-Diagnostics need the Node server, because Workers cannot resolve DNS, pin connections to checked addresses, or reach arbitrary ports. On Pages the diagnostics page reports that the service is unavailable. To enable it, run the container elsewhere, then set `diagnostics_api` in `_config.yml`, `CORS_ORIGINS` on the server, and add the origin to `connect-src` in `_headers`.
+Pages compiles `functions/` into a Worker on every build and routes only `/api/*` to it, so static pages do not use Functions requests. No bindings, secrets, or `wrangler.toml` are needed. A zone WAF rate limiting rule (5 requests per 10 seconds per client and data center on `cdn.itisuniqueofficial.com/api/diagnose`) adds a shared limit to the per-isolate limit in `edge/handler.js`. To test Functions locally: `npm run build && npx wrangler pages dev _site`.
 
 **Other static hosts:** build with `bundle exec jekyll build` and publish `_site/`. `_headers` and `_redirects` are honoured by Netlify as well.
 
@@ -122,7 +129,8 @@ Diagnostics need the Node server, because Workers cannot resolve DNS, pin connec
 
 - **Pages build fails with a YAML error:** quote flow-sequence items that contain `?`, `:`, `#`, or `@` in `_data/providers.yml`. Pages uses a different libyaml than local Ruby.
 - **Pages build fails in `scripts/pages-build.sh`:** run it locally; it reproduces the Pages build.
-- **Diagnostics unavailable on Pages:** expected; see above.
+- **Diagnostics report "not reachable" on Pages:** check that the deployment log lists compiled Functions, and that `/api/health` returns `{"status":"ok","runtime":"edge"}`.
+- **TLS, HTTP version, or timings show "Not measured":** expected on Pages; run the Node server for those fields.
 
 ## Security
 

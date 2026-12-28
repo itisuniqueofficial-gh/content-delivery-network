@@ -20,5 +20,6 @@ export default [
   { files: ['assets/js/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['assets/js/theme-init.js'], languageOptions: { sourceType: 'script' }, rules: { 'no-var': 'off' } },
   { files: ['server/**/*.js', 'scripts/**/*.mjs', 'tests/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['edge/**/*.js', 'functions/**/*.js'], languageOptions: { globals: globals.worker } },
   { files: ['tests/e2e/**/*.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ];

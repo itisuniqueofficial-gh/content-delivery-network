@@ -10,6 +10,8 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 - `_data/cdns.yml` and `_data/versions.yml` describe the self-hosted library under `/cdn/`. Never overwrite or delete a version folder; add a new one.
 - JavaScript: `assets/js/main.js` loads `assets/js/pages/<module>.js` from `<body data-module>`. Put logic in `assets/js/lib/` as pure functions with unit tests; keep DOM code in `pages/`.
 - `server/` is a dependency-free Node server: static files (`_headers`, `_redirects` honoured) plus `/api/diagnose` and `/api/health`. Keep it dependency-free.
+- `functions/api/` holds the Cloudflare Pages Functions for the same two endpoints. Keep them thin; logic lives in `edge/` (fetch and DNS over HTTPS) with unit tests in `tests/unit/edge.test.js`. Both runtimes return the same JSON contract; fields a runtime cannot measure are `null`, never guessed.
+- `server/ip.js`, `server/target.js`, `server/headers.js`, `server/errors.js`, `server/cache-analysis.js`, and `server/rate-limit.js` are runtime-neutral and shared with `edge/`. Do not import Node built-ins into them; `tests/unit/ip-syntax.test.js` checks the IP parser against `node:net`.
 - Centralized pieces: copy feedback in `lib/ui.js` (`copyWithFeedback`, delegated `[data-copy]`), notifications in `lib/toast.js`, API errors through `ApiError`, URL safety in `server/target.js` and `server/ip.js`.
 
 ## Data accuracy
@@ -66,7 +68,8 @@ Permanent instructions for anyone, human or AI, changing this repository. Read t
 
 ## Security
 
-- Never weaken the diagnostics protections: DNS resolution with full-answer checks, connection pinning, redirect re-validation, ports 80 and 443, timeouts, body limits, rate limits, Origin check.
+- Never weaken the diagnostics protections: DNS resolution with full-answer checks, connection pinning (Node), redirect re-validation, ports 80 and 443, timeouts, body limits, rate limits, Origin check.
+- The Pages Function cannot pin connections. It relies on the full-answer DoH check before every hop plus Cloudflare's documented edge block on `fetch()` to private, loopback, link-local, and internal addresses and to IP literals. Keep the DoH check, `redirect: 'manual'`, and the IP-literal refusal. Keep the zone WAF rate limiting rule on `/api/diagnose`.
 - Test-only options (custom resolver, `isBlocked`, ports, TLS CA) are passed through `createApp` dependencies. Production code must never set them.
 - Keep the CSP in `_headers` strict. Do not add third-party scripts, styles, fonts, or analytics.
 - No secrets in the repository. Configuration comes from environment variables documented in `.env.example`.
@@ -102,7 +105,7 @@ npx playwright test
 
 - Production is Cloudflare Pages with its native GitHub integration (project `content-delivery-network`, production branch `main`, output `_site`, build command `bash scripts/pages-build.sh`). Do not add a GitHub Actions deploy job or `wrangler.toml`; two deployers would compete. Changing the build command means editing `scripts/pages-build.sh`, then updating README.md.
 - No Cloudflare secret is stored in GitHub. If a Wrangler-based workflow is ever needed, use `CLOUDFLARE_API_TOKEN` (Account > Cloudflare Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID` as repository secrets.
-- The diagnostics API cannot run on Pages or Workers (no DNS pinning, port limits). It runs from the Docker image; the static site degrades gracefully.
+- Production diagnostics run as Pages Functions from `functions/`, compiled by Pages on each build. Do not add `wrangler.toml`; the project uses dashboard settings. Test locally with `npx wrangler pages dev _site` after `npm run build`. The Docker image remains the full-featured runtime.
 - Runtimes: Node from `.node-version` (22), Ruby 3.3 in CI (Pages uses its default Ruby). Pages parses YAML with a different libyaml: quote flow-sequence items containing `?`, `:`, `#`, or `@`.
 - Release: open a pull request, wait for the four CI jobs (required by the "Protect main: require CI" ruleset), check the Pages preview, then merge; Pages deploys `main`. Do not push directly to `main` or use the admin bypass except for emergencies. Record changes in CHANGELOG.md.
 - Secret scanning and push protection are enabled. Never bypass a push-protection block; remove the secret instead.

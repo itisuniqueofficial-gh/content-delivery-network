@@ -1,4 +1,4 @@
-import { formatMs, reportToText, validateInput } from '../lib/diagnostics.js';
+import { describeTls, formatMs, reportToText, serviceNotice, validateInput } from '../lib/diagnostics.js';
 import { copyWithFeedback } from '../lib/ui.js';
 
 const REQUEST_TIMEOUT_MS = 20000;
@@ -46,25 +46,24 @@ export function init() {
   }
 
   async function checkService() {
+    /** @type {{ status?: string, runtime?: string } | null} */
+    let health = null;
     try {
       const response = await fetch(`${apiBase}/api/health`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-      const body = await response.json();
-      if (response.ok && body.status === 'ok') {
-        serviceEl.textContent = 'The diagnostics service is available.';
-        serviceEl.className = 'notice notice-ok';
-        return;
-      }
-      throw new Error('unhealthy');
-    } catch (error) {
-      serviceEl.textContent = 'The diagnostics service is not reachable on this deployment. This tool needs the Node.js server from this repository, so a static-only host cannot run checks. See the Diagnostics API documentation.';
-      serviceEl.className = 'notice notice-bad';
+      if (response.ok) health = await response.json();
+    } catch {
+      health = null;
     }
+    const notice = serviceNotice(health);
+    serviceEl.textContent = notice.text;
+    serviceEl.className = notice.ok ? 'notice notice-ok' : 'notice notice-bad';
   }
 
   /** @param {Record<string, any>} r */
   function render(r) {
     last = r;
     const summary = /** @type {HTMLElement} */ (resultEl.querySelector('[data-summary]'));
+    const tls = describeTls(r);
     /** @type {[string, string][]} */
     const rows = [
       ['Status', `${r.status} ${r.statusText || ''}`.trim()],
@@ -74,8 +73,8 @@ export function init() {
       ['HTTP/3', r.http3Advertised ? 'Advertised in Alt-Svc (not tested)' : 'Not advertised in Alt-Svc'],
       ['Content type', r.contentType || 'Not provided'],
       ['Content length', r.contentLength != null ? `${r.contentLength} bytes` : 'Not provided'],
-      ['TLS', r.tls ? `${r.tls.protocol}, ${r.tls.cipher}` : 'Not used (plain HTTP)'],
-      ['Certificate', r.tls ? `${r.tls.issuer || 'Unknown issuer'}, valid to ${r.tls.validTo || 'unknown'}${r.tls.daysRemaining != null ? ` (${r.tls.daysRemaining} days left)` : ''}` : 'Not applicable'],
+      ['TLS', tls.tls],
+      ['Certificate', tls.certificate],
       ['Server address', r.address || 'Not available'],
       ['Checked at', r.checkedAt],
     ];

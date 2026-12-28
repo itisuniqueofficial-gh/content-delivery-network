@@ -1,9 +1,57 @@
-import net from 'node:net';
-
 /**
  * IP classification for SSRF protection. An address is allowed only when it is a
  * globally routable unicast address. Everything else is blocked.
+ *
+ * Runtime-neutral: no Node.js built-ins, so the Node server and the Cloudflare Pages Function
+ * share the same checks.
  */
+
+const V4_PART = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const V4_RE = new RegExp(`^${V4_PART}(\\.${V4_PART}){3}$`);
+const HEX_GROUP = /^[0-9a-f]{1,4}$/i;
+
+/**
+ * Dotted-quad IPv4 without leading zeros, matching `net.isIPv4`.
+ * @param {string} ip
+ */
+export function isIPv4(ip) {
+  return V4_RE.test(ip);
+}
+
+/**
+ * IPv6 text form, optionally with an embedded IPv4 tail or a zone ID, matching `net.isIPv6`.
+ * @param {string} ip
+ */
+export function isIPv6(ip) {
+  const zone = ip.indexOf('%');
+  const text = zone === -1 ? ip : ip.slice(0, zone);
+  if (zone !== -1 && zone === ip.length - 1) return false;
+  const halves = text.split('::');
+  if (halves.length > 2) return false;
+  /** @param {string} part */
+  const groups = (part) => (part === '' ? [] : part.split(':'));
+  const left = groups(halves[0]);
+  const right = halves.length === 2 ? groups(halves[1]) : [];
+  const all = [...left, ...right];
+  let count = all.length;
+  const last = all[all.length - 1];
+  if (last !== undefined && last.includes('.')) {
+    // The IPv4 tail must end the address, so it cannot sit before a trailing '::'.
+    if (!isIPv4(last) || text.endsWith(':')) return false;
+    all.pop();
+    count += 1; // an IPv4 tail fills two groups
+  }
+  if (!all.every((g) => HEX_GROUP.test(g))) return false;
+  return halves.length === 2 ? count <= 7 : count === 8;
+}
+
+/**
+ * @param {string} ip
+ * @returns {0 | 4 | 6} Same contract as `net.isIP`.
+ */
+export function isIP(ip) {
+  return isIPv4(ip) ? 4 : isIPv6(ip) ? 6 : 0;
+}
 
 /** IPv4 ranges as [network, prefix length]. */
 const BLOCKED_V4 = /** @type {[string, number][]} */ ([
@@ -42,7 +90,7 @@ const BLOCKED_V6 = /** @type {[string, number][]} */ ([
  * @returns {number | null} Unsigned 32-bit value.
  */
 export function ipv4ToInt(ip) {
-  if (!net.isIPv4(ip)) return null;
+  if (!isIPv4(ip)) return null;
   return ip.split('.').reduce((acc, part) => acc * 256 + Number(part), 0);
 }
 
@@ -51,7 +99,7 @@ export function ipv4ToInt(ip) {
  * @returns {bigint | null} 128-bit value, or null when the text is not a plain IPv6 address.
  */
 export function ipv6ToBigInt(ip) {
-  if (ip.includes('%') || !net.isIPv6(ip)) return null;
+  if (ip.includes('%') || !isIPv6(ip)) return null;
   let text = ip;
   const tail = text.match(/(\d+\.\d+\.\d+\.\d+)$/);
   if (tail) {

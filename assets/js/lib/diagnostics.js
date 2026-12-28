@@ -30,6 +30,36 @@ export function formatMs(ms) {
 }
 
 /**
+ * TLS and certificate rows. A null `tls` on an https URL means the deployment could not measure
+ * it (the Cloudflare Pages Function), not that TLS was absent.
+ * @param {Record<string, any>} r Diagnostics API response.
+ * @returns {{ tls: string, certificate: string }}
+ */
+export function describeTls(r) {
+  if (r.tls) {
+    const days = r.tls.daysRemaining != null ? ` (${r.tls.daysRemaining} days left)` : '';
+    return { tls: `${r.tls.protocol}, ${r.tls.cipher}`, certificate: `${r.tls.issuer || 'Unknown issuer'}, valid to ${r.tls.validTo || 'unknown'}${days}` };
+  }
+  if (typeof r.finalUrl === 'string' && r.finalUrl.startsWith('https:')) return { tls: 'Not measured on this deployment', certificate: 'Not measured on this deployment' };
+  return { tls: 'Not used (plain HTTP)', certificate: 'Not applicable' };
+}
+
+/**
+ * Service notice after the health check.
+ * @param {{ status?: string, runtime?: string } | null} health
+ * @returns {{ ok: boolean, text: string }}
+ */
+export function serviceNotice(health) {
+  if (!health || health.status !== 'ok') {
+    return { ok: false, text: 'The diagnostics service is not reachable right now. Try again later, or run the Node.js server from this repository. See the Diagnostics API documentation.' };
+  }
+  if (health.runtime === 'edge') {
+    return { ok: true, text: "The diagnostics service is available. Checks run from Cloudflare's network, so the HTTP version, TLS details, server address, and connection timings are not measured here." };
+  }
+  return { ok: true, text: 'The diagnostics service is available.' };
+}
+
+/**
  * Plain text report for copying.
  * @param {Record<string, any>} r Diagnostics API response.
  * @returns {string}
